@@ -15,6 +15,9 @@ logs:
 api-dev:
     cd server && bun run dev
 
+dev:
+    ./scripts/dev.sh
+
 front-dev:
     cd frontend && npm run dev
 

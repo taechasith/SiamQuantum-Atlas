@@ -5,6 +5,9 @@ install:
 	cd frontend && npm ci
 
 dev:
+	./scripts/dev.sh
+
+api:
 	cd server && bun run dev
 
 frontend:

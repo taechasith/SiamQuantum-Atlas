@@ -92,7 +92,7 @@ const copy = computed(() =>
 <template>
   <div class="w-full pb-10">
     <section class="relative flex text-white">
-      <div class="relative flex w-full flex-col justify-center gap-12 overflow-hidden rounded-[26px] px-6 pb-10 pt-6 lg:justify-between sm:px-10 sm:pb-12 sm:pt-8 md:min-h-[calc(100dvh-56px)] lg:pb-16 lg:pt-10" style="background: linear-gradient(180deg, #329dd2 0%, rgba(50, 157, 210, 0.45) 55%, rgba(50, 157, 210, 0) 100%);">
+      <div class="hero-aurora relative flex w-full flex-col justify-between gap-12 overflow-hidden rounded-[26px] px-6 pb-10 pt-6 min-h-[500px] sm:px-10 sm:pb-12 sm:pt-8 sm:min-h-[560px] md:min-h-[calc(100dvh-56px)] lg:pb-16 lg:pt-10">
         <div class="relative z-10 hidden w-full pb-6 pt-0 md:pb-8 md:pt-0 lg:block">
           <div class="grid gap-6 lg:grid-cols-4 lg:gap-6">
             <div class="lg:col-start-3">
@@ -109,22 +109,16 @@ const copy = computed(() =>
         </div>
 
         <div class="relative z-10 max-w-[1500px] text-left">
-          <h1 class="!text-[28px] sm:!text-[32px] md:!text-[clamp(2rem,2.73vw,3.255rem)] font-black leading-[0.92] tracking-[-0.05em]">
+          <h1
+            class="!text-[28px] sm:!text-[32px] md:!text-[clamp(2rem,2.73vw,3.255rem)] font-black"
+            :class="isThai ? 'leading-[1.45] tracking-normal space-y-1' : 'leading-[0.96] tracking-[-0.04em]'"
+          >
             <span v-for="(line, index) in copy.titleLines" :key="index" class="block">{{ line }}</span>
           </h1>
         </div>
 
-        <div class="pointer-events-none absolute bottom-0 right-6 z-0 hidden h-[360px] w-[360px] lg:block xl:h-[420px] xl:w-[420px]">
-          <div class="absolute inset-0">
-            <QuantumCat height="100%" />
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="relative pb-6 pt-8 md:pt-16 lg:hidden">
-      <div class="relative mx-auto w-full max-w-[1100px]">
-        <div class="relative h-[420px] overflow-hidden rounded-[26px] sm:h-[600px] lg:h-[760px]">
+        <div class="pointer-events-none absolute bottom-3 right-0 z-0 h-[280px] w-[280px] sm:bottom-4 sm:right-4 sm:h-[320px] sm:w-[320px] lg:bottom-6 lg:right-8 lg:h-[340px] lg:w-[340px] xl:h-[400px] xl:w-[400px]">
+          <div class="absolute inset-0" style="background: radial-gradient(58% 52% at 50% 64%, rgba(8, 15, 27, 0.45) 0%, rgba(8, 15, 27, 0.16) 52%, rgba(8, 15, 27, 0) 78%);"></div>
           <div class="absolute inset-0">
             <QuantumCat height="100%" />
           </div>
@@ -197,7 +191,7 @@ const copy = computed(() =>
     </section>
 
     <p class="mt-6 px-2 text-center font-mono text-[9px] uppercase tracking-[0.14em] text-white/25">
-      Boundaries: Natural Earth · GeoThai / OCHA COD-AB (CC BY 3.0 IGO)
+      Boundaries: Natural Earth · GeoThai / OCHA COD-AB (CC BY 3.0 IGO) · Cat model: Vuena (CC0)
     </p>
   </div>
 </template>

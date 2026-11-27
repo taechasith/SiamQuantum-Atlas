@@ -33,6 +33,30 @@ body {
   background: rgba(255, 255, 255, 0.4);
 }
 
+.hero-aurora {
+  background-color: #080f1b;
+  background-image: url('/hero-aurora-2400.webp');
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+
+@media (max-width: 767px) {
+  .hero-aurora {
+    background-image: url('/hero-aurora-1200.webp');
+  }
+}
+
+.hero-aurora::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(104deg, rgba(8, 15, 27, 0.5) 0%, rgba(8, 15, 27, 0.18) 40%, rgba(8, 15, 27, 0) 64%),
+    linear-gradient(180deg, rgba(8, 15, 27, 0.12) 0%, rgba(8, 15, 27, 0) 38%, rgba(8, 15, 27, 0.2) 100%);
+}
+
 /* Hide scrollbars utility */
 .no-scrollbar::-webkit-scrollbar {
   display: none;

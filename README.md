@@ -24,19 +24,13 @@ The API reads `data/processed/siamquantum_atlas.db` directly. If the file is mis
 
 ## Development
 
-```bash
-# API
-cd server
-bun install
-bun run dev
+One command for both API and frontend (Ctrl+C stops both):
 
-# Frontend
-cd frontend
-npm ci
-npm run dev
+```bash
+make dev
 ```
 
-The Vite dev server proxies `/api` through Caddy on port `8765`.
+Open `http://127.0.0.1:5173`. The API runs on port `8766` and Vite proxies `/api` to it.
 
 ## Routes
 
