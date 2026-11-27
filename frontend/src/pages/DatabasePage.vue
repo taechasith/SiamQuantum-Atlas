@@ -275,14 +275,14 @@ function coverTint(platform: string): string {
             v-model="searchQuery"
             type="text"
             :placeholder="t('Search by keywords, title, author, URL...')"
-            class="h-10 w-full rounded-xl bg-[#329dd2] pl-10 pr-4 text-xs text-white placeholder-white/50 transition hover:bg-[#2a8ab5] focus:bg-[#2a8ab5] focus:outline-none"
+            class="h-10 w-full rounded-xl bg-[#0a3a4f] pl-10 pr-4 text-xs text-white placeholder-white/50 transition hover:bg-[#0e4a63] focus:bg-[#0e4a63] focus:outline-none"
           />
         </div>
 
         <div class="order-2 grid w-full grid-cols-2 gap-2 sm:contents">
           <div class="order-2 min-w-0 w-full sm:w-auto">
             <Select v-model="selectedPlatform">
-              <SelectTrigger class="w-full sm:w-[178px] bg-[#329dd2] hover:bg-[#2a8ab5]">
+              <SelectTrigger class="w-full sm:w-[178px] bg-[#0a3a4f] hover:bg-[#0e4a63]">
                 <SelectValue :placeholder="t('All Platforms')" />
               </SelectTrigger>
               <SelectContent>
@@ -298,7 +298,7 @@ function coverTint(platform: string): string {
 
           <div class="order-3 min-w-0 w-full sm:w-auto">
             <Select v-model="selectedYear">
-              <SelectTrigger class="w-full sm:w-[130px] bg-[#329dd2] hover:bg-[#2a8ab5]">
+              <SelectTrigger class="w-full sm:w-[130px] bg-[#0a3a4f] hover:bg-[#0e4a63]">
                 <SelectValue :placeholder="t('All Years')" />
               </SelectTrigger>
               <SelectContent>
@@ -314,7 +314,7 @@ function coverTint(platform: string): string {
 
       <!-- Table Viewport -->
       <div class="rounded-[20px] bg-transparent overflow-hidden w-full">
-        <div v-if="viewMode === 'table' && !isMobileViewport" class="overflow-x-auto w-full rounded-b-[20px] bg-[#329dd2]">
+        <div v-if="viewMode === 'table' && !isMobileViewport" class="overflow-x-auto w-full rounded-b-[20px] bg-[#0a3a4f]">
           <table class="w-full table-fixed border-separate border-spacing-0 text-left text-xs">
             <colgroup>
               <col style="width: 96px">
@@ -325,11 +325,11 @@ function coverTint(platform: string): string {
             </colgroup>
             <thead class="text-white uppercase font-mono tracking-wider text-[11px]">
               <tr>
-                <th class="border-y border-white/20 bg-[#329dd2] p-3.5 pl-6 first:border-l first:rounded-l-[20px] last:border-r last:rounded-r-[20px]">{{ t('ID') }}</th>
-                <th class="border-y border-white/20 bg-[#329dd2] p-3.5 first:border-l first:rounded-l-[20px] last:border-r last:rounded-r-[20px]">{{ t('Title / Subject') }}</th>
-                <th class="border-y border-white/20 bg-[#329dd2] p-3.5 first:border-l first:rounded-l-[20px] last:border-r last:rounded-r-[20px]">{{ t('Platform') }}</th>
-                <th class="border-y border-white/20 bg-[#329dd2] p-3.5 first:border-l first:rounded-l-[20px] last:border-r last:rounded-r-[20px]">{{ t('Year') }}</th>
-                <th class="border-y border-white/20 bg-[#329dd2] p-3.5 text-right pr-6 first:border-l first:rounded-l-[20px] last:border-r last:rounded-r-[20px]">{{ t('Provenance') }}</th>
+                <th class="border-y border-white/20 bg-[#0a3a4f] p-3.5 pl-6 first:border-l first:rounded-l-[20px] last:border-r last:rounded-r-[20px]">{{ t('ID') }}</th>
+                <th class="border-y border-white/20 bg-[#0a3a4f] p-3.5 first:border-l first:rounded-l-[20px] last:border-r last:rounded-r-[20px]">{{ t('Title / Subject') }}</th>
+                <th class="border-y border-white/20 bg-[#0a3a4f] p-3.5 first:border-l first:rounded-l-[20px] last:border-r last:rounded-r-[20px]">{{ t('Platform') }}</th>
+                <th class="border-y border-white/20 bg-[#0a3a4f] p-3.5 first:border-l first:rounded-l-[20px] last:border-r last:rounded-r-[20px]">{{ t('Year') }}</th>
+                <th class="border-y border-white/20 bg-[#0a3a4f] p-3.5 text-right pr-6 first:border-l first:rounded-l-[20px] last:border-r last:rounded-r-[20px]">{{ t('Provenance') }}</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-white/[0.06]">
@@ -355,7 +355,7 @@ function coverTint(platform: string): string {
               <tr
                 v-for="item in paginatedSources"
                 :key="item.id"
-                class="bg-[#329dd2] transition group"
+                class="bg-[#0a3a4f] transition group"
               >
                 <td class="p-3.5 pl-6 font-mono text-cyan-300/70 text-[11px] whitespace-nowrap">#{{ item.display_id ?? item.id }}</td>
                 <td class="p-3.5">
@@ -422,7 +422,7 @@ function coverTint(platform: string): string {
               :href="item.url"
               target="_blank"
               rel="noopener noreferrer"
-              class="group flex flex-col overflow-hidden rounded-[20px] bg-[#329dd2] no-underline transition duration-300 hover:-translate-y-0.5 hover:bg-[#2a8ab5]"
+              class="group flex flex-col overflow-hidden rounded-[20px] bg-[#0a3a4f] no-underline transition duration-300 hover:-translate-y-0.5 hover:bg-[#0e4a63]"
             >
               <div class="relative aspect-video overflow-hidden">
                 <img

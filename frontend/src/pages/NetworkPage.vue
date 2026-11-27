@@ -155,7 +155,7 @@ function onNodeClick(node: any) {
         <div
           v-if="selectedNode"
           class="absolute bottom-4 left-4 right-4 z-20 flex max-h-[60%] flex-col justify-between rounded-[26px] p-5 text-white md:bottom-5 md:left-auto md:right-5 md:max-h-[calc(100%-6rem)] md:w-96"
-          style="background: linear-gradient(180deg, #329dd2 0%, rgba(50, 157, 210, 0.6) 60%, rgba(50, 157, 210, 0.2) 100%); backdrop-filter: blur(14px);"
+          style="background: #0a3a4f; backdrop-filter: blur(14px);"
         >
           <button
             @click="selectedNode = null"

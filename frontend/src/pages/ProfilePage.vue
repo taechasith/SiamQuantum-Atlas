@@ -1,15 +1,23 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useQueryClient } from '@tanstack/vue-query'
-import { useAuthUserQuery, useMySubmissionsQuery, type MySubmission } from '@/api/queries'
+import { useAuthUserQuery, useLocalLogoutMutation, useMySubmissionsQuery, type MySubmission } from '@/api/queries'
 import AuthMenu from '@/components/auth/AuthMenu.vue'
 import AppTooltip from '@/components/ui/AppTooltip.vue'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { t } from '@/composables/useLocale'
 
 const queryClient = useQueryClient()
-const { data: authUser } = useAuthUserQuery()
+const { data: authUser, refetch: refetchAuthUser } = useAuthUserQuery()
 const { data: mySubmissions } = useMySubmissionsQuery(computed(() => Boolean(authUser.value)))
+const logoutMutation = useLocalLogoutMutation()
+const isLoggingOut = computed(() => logoutMutation.isPending.value)
+
+async function handleLogout() {
+  await logoutMutation.mutateAsync()
+  queryClient.setQueryData(['auth', 'me'], null)
+  await refetchAuthUser()
+}
 
 interface ProfileData {
   displayName: string
@@ -330,13 +338,13 @@ function timeAgo(value?: string): string {
       <!-- ── LEFT: identity + tabs ─────────────────────────────────────── -->
       <section
         class="rounded-[28px] p-4 sm:p-5 xl:p-6 space-y-3 text-white lg:h-full lg:min-h-0 lg:overflow-hidden"
-        style="background: linear-gradient(180deg, #329dd2 0%, rgba(50, 157, 210, 0.45) 55%, rgba(50, 157, 210, 0) 100%);"
+        style="background: #0a3a4f;"
       >
         <!-- Identity header -->
         <header class="flex items-center gap-4 sm:gap-5">
           <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-black/40 flex items-center justify-center text-xl sm:text-2xl font-black font-mono text-cyan-300 flex-shrink-0 overflow-hidden">
             <img v-if="profile.avatarUrl" :src="profile.avatarUrl" alt="" class="h-full w-full object-cover">
-            <span v-else>{{ profile.initials }}</span>
+            <img v-else src="/default-avatar.svg" alt="" class="h-full w-full object-cover">
           </div>
 
           <div class="min-w-0 flex-1">
@@ -372,6 +380,23 @@ function timeAgo(value?: string): string {
               {{ profile.email || '—' }}
             </p>
           </div>
+
+          <AppTooltip v-if="authUser" :content="t('Sign Out')" side="top">
+            <button
+              type="button"
+              @click="handleLogout"
+              :disabled="isLoggingOut"
+              class="self-start inline-flex items-center gap-2 rounded-full border border-white/25 bg-transparent px-3 py-1.5 sm:px-3.5 sm:py-2 text-[10px] font-mono font-bold uppercase tracking-[0.12em] text-white/80 transition hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer flex-shrink-0"
+              :aria-label="t('Sign Out')"
+            >
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <polyline points="16 17 21 12 16 7" />
+                <line x1="21" y1="12" x2="9" y2="12" />
+              </svg>
+              <span class="hidden sm:inline">{{ isLoggingOut ? t('Signing out...') : t('Sign Out') }}</span>
+            </button>
+          </AppTooltip>
         </header>
 
         <!-- Tabs -->
@@ -467,7 +492,7 @@ function timeAgo(value?: string): string {
       <!-- ── RIGHT: activity feed ──────────────────────────────────────── -->
       <aside
         class="rounded-[30px] xl:rounded-[34px] p-4 sm:p-5 text-white h-auto lg:h-full min-h-0 flex flex-col justify-between gap-3 overflow-hidden"
-        style="background: linear-gradient(180deg, #329dd2 0%, rgba(50, 157, 210, 0.45) 55%, rgba(50, 157, 210, 0) 100%);"
+        style="background: #0a3a4f;"
       >
         <header class="flex items-center justify-between flex-shrink-0 text-white pb-2 mb-1">
           <h2 class="text-xl xl:text-[22px] font-bold tracking-tight whitespace-nowrap text-white m-0">
@@ -554,7 +579,7 @@ function timeAgo(value?: string): string {
         @click.self="closeEditModal"
       >
         <div class="my-auto w-full max-w-2xl rounded-[28px] p-6 sm:p-8 text-white space-y-6 shadow-2xl"
-          style="background: linear-gradient(180deg, #329dd2 0%, rgba(50, 157, 210, 0.70) 55%, rgba(15, 23, 42, 0.98) 100%);">
+          style="background: #0a3a4f;">
           <div class="flex items-center justify-between gap-3">
             <div>
               <h3 class="text-lg sm:text-xl font-bold tracking-tight m-0">{{ t('Edit Researcher Profile') }}</h3>
@@ -565,7 +590,7 @@ function timeAgo(value?: string): string {
           <div class="flex items-center gap-4 rounded-2xl bg-black/20 p-3">
             <div class="flex h-14 w-14 flex-shrink-0 items-center justify-center overflow-hidden rounded-full bg-black/40 font-mono text-lg font-black text-cyan-300">
               <img v-if="editForm.avatarUrl" :src="editForm.avatarUrl" alt="" class="h-full w-full object-cover">
-              <span v-else>{{ editForm.initials || 'SQ' }}</span>
+              <img v-else src="/default-avatar.svg" alt="" class="h-full w-full object-cover">
             </div>
             <div class="min-w-0">
               <button

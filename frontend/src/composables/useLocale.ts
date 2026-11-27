@@ -471,6 +471,7 @@ const th: Record<string, string> = {
   Email: 'อีเมล',
   Password: 'รหัสผ่าน',
   'Signing in...': 'กำลังเข้าสู่ระบบ...',
+  'Signing out...': 'กำลังออกจากระบบ...',
   'See every quantum signal. Decide with confidence.': 'เห็นทุกความเคลื่อนไหวของควอนตัม ตัดสินใจได้มั่นใจขึ้น',
   'See every quantum signal.': 'เห็นทุกความเคลื่อนไหวของควอนตัม',
   'Decide with confidence.': 'ตัดสินใจได้มั่นใจขึ้น',

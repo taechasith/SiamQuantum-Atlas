@@ -155,7 +155,7 @@ const dockOffsetStyle = computed(() => ({
 
 <template>
   <TooltipProvider>
-    <div class="h-screen w-screen bg-[#080f1b] text-zinc-100 flex flex-col lg:flex-row overflow-hidden font-sans antialiased">
+    <div class="h-dvh w-full bg-[#080f1b] text-zinc-100 flex flex-col lg:flex-row overflow-hidden font-sans antialiased">
       <!-- ── EXPANDABLE SIDEBAR / DOCK (w-[108px] collapsed, w-[330px] expanded) ────────────────── -->
       <div
         class="hidden lg:flex h-full flex-col flex-shrink-0 relative transition-all duration-300 ease-[cubic-bezier(0.2,0,0,1)]"
@@ -332,10 +332,9 @@ const dockOffsetStyle = computed(() => ({
           >
             <div
               class="w-11 h-11 rounded-full bg-[#080f1b] flex items-center justify-center text-white text-sm font-bold font-mono flex-shrink-0 group-hover:scale-105 transition overflow-hidden"
-              :class="isProfilePopupOpen ? 'ring-2 ring-cyan-300 text-cyan-300' : 'ring-2 ring-indigo-500/80'"
             >
               <img v-if="profileAvatar" :src="profileAvatar" alt="" class="h-full w-full object-cover">
-              <span v-else>{{ profileInitials }}</span>
+              <img v-else src="/default-avatar.svg" alt="" class="h-full w-full object-cover">
             </div>
             <div
               class="min-w-0 flex flex-col items-start text-left whitespace-nowrap overflow-hidden transition-all duration-300 ease-[cubic-bezier(0.2,0,0,1)]"

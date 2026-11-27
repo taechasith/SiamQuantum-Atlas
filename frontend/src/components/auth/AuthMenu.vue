@@ -154,7 +154,7 @@ async function handleLogout() {
             </svg>
           </button>
 
-          <div class="relative hidden h-full min-h-0 flex-col justify-between overflow-hidden bg-[#080f1b] p-8 text-white lg:flex xl:p-10">
+          <div class="hero-aurora relative hidden h-full min-h-0 flex-col justify-between overflow-hidden p-8 text-white lg:flex xl:p-10">
             <div class="pointer-events-none absolute inset-0">
               <div class="absolute -left-40 top-10 h-[420px] w-[900px] -rotate-12 rounded-[50%] border border-white/[0.06]" />
               <div class="absolute -left-28 top-24 h-[380px] w-[780px] -rotate-12 rounded-[50%] border border-white/[0.04]" />

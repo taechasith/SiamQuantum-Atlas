@@ -216,7 +216,7 @@ function retryAnalytics() {
 
       <div class="grid w-full grid-cols-2 gap-2 lg:flex lg:w-auto lg:flex-nowrap lg:items-center">
         <UiSelect v-model="selectedPlatform">
-          <UiSelectTrigger class="w-full bg-[#329dd2] hover:bg-[#2a8ab5] lg:w-[178px]">
+          <UiSelectTrigger class="w-full bg-[#0a3a4f] hover:bg-[#0e4a63] lg:w-[178px]">
             <UiSelectValue />
           </UiSelectTrigger>
           <UiSelectContent>
@@ -227,7 +227,7 @@ function retryAnalytics() {
         </UiSelect>
 
         <UiSelect v-model="selectedYear">
-          <UiSelectTrigger class="w-full bg-[#329dd2] hover:bg-[#2a8ab5] lg:w-[130px]">
+          <UiSelectTrigger class="w-full bg-[#0a3a4f] hover:bg-[#0e4a63] lg:w-[130px]">
             <UiSelectValue />
           </UiSelectTrigger>
           <UiSelectContent>
@@ -239,7 +239,7 @@ function retryAnalytics() {
 
         <div class="col-span-2 lg:col-span-1">
           <UiSelect v-model="selectedDomain">
-            <UiSelectTrigger class="w-full bg-[#329dd2] hover:bg-[#2a8ab5] lg:w-[178px]">
+            <UiSelectTrigger class="w-full bg-[#0a3a4f] hover:bg-[#0e4a63] lg:w-[178px]">
               <UiSelectValue />
             </UiSelectTrigger>
             <UiSelectContent>
@@ -265,19 +265,19 @@ function retryAnalytics() {
     <!-- KPI cards + domain coverage -->
     <div class="grid grid-cols-1 xl:grid-cols-[1.05fr_0.95fr] gap-4 items-stretch">
       <div class="grid grid-cols-2 gap-3 sm:gap-4">
-      <article class="rounded-[26px] p-4 sm:p-5 text-white flex flex-col items-center justify-center gap-2 text-center min-h-[116px]" style="background: linear-gradient(180deg, #329dd2 0%, rgba(50, 157, 210, 0.45) 55%, rgba(50, 157, 210, 0) 100%);">
+      <article class="rounded-[26px] p-4 sm:p-5 text-white flex flex-col items-center justify-center gap-2 text-center min-h-[116px]" style="background: #0a3a4f;">
         <strong class="text-4xl sm:text-5xl font-black font-mono text-white leading-none"><CountTo :value="totalDocuments" :duration="1100" /></strong>
         <span class="text-[10px] font-mono uppercase tracking-[0.12em] text-sky-200/80">{{ t('Corpus Sources') }}</span>
       </article>
-      <article class="rounded-[26px] p-4 sm:p-5 text-white flex flex-col items-center justify-center gap-2 text-center min-h-[116px]" style="background: linear-gradient(180deg, #329dd2 0%, rgba(50, 157, 210, 0.45) 55%, rgba(50, 157, 210, 0) 100%);">
+      <article class="rounded-[26px] p-4 sm:p-5 text-white flex flex-col items-center justify-center gap-2 text-center min-h-[116px]" style="background: #0a3a4f;">
         <strong class="text-4xl sm:text-5xl font-black font-mono text-white leading-none"><CountTo :value="stats?.total_triplets ?? 0" format :duration="1200" /></strong>
         <span class="text-[10px] font-mono uppercase tracking-[0.12em] text-sky-200/80">{{ t('SRO Triplets') }}</span>
       </article>
-      <article class="rounded-[26px] p-4 sm:p-5 text-white flex flex-col items-center justify-center gap-2 text-center min-h-[116px]" style="background: linear-gradient(180deg, #329dd2 0%, rgba(50, 157, 210, 0.45) 55%, rgba(50, 157, 210, 0) 100%);">
+      <article class="rounded-[26px] p-4 sm:p-5 text-white flex flex-col items-center justify-center gap-2 text-center min-h-[116px]" style="background: #0a3a4f;">
         <strong class="text-4xl sm:text-5xl font-black font-mono text-white leading-none"><CountTo :value="coveredYears" :duration="900" /></strong>
         <span class="text-[10px] font-mono uppercase tracking-[0.12em] text-sky-200/80">{{ t('Years Covered') }}</span>
       </article>
-      <article class="rounded-[26px] p-4 sm:p-5 text-white flex flex-col items-center justify-center gap-2 text-center min-h-[116px]" style="background: linear-gradient(180deg, #329dd2 0%, rgba(50, 157, 210, 0.45) 55%, rgba(50, 157, 210, 0) 100%);">
+      <article class="rounded-[26px] p-4 sm:p-5 text-white flex flex-col items-center justify-center gap-2 text-center min-h-[116px]" style="background: #0a3a4f;">
         <strong class="text-4xl sm:text-5xl font-black font-mono text-white leading-none">{{ peakYear.year }}</strong>
         <span class="text-[10px] font-mono uppercase tracking-[0.12em] text-sky-200/80">{{ t('Peak Year') }}</span>
       </article>
@@ -287,7 +287,7 @@ function retryAnalytics() {
       <section
         ref="domainSection"
         class="rounded-[30px] p-5 sm:p-6 text-white space-y-5 xl:h-full"
-        style="background: linear-gradient(180deg, #329dd2 0%, rgba(50, 157, 210, 0.45) 55%, rgba(50, 157, 210, 0) 100%);"
+        style="background: #0a3a4f;"
       >
         <header class="flex items-start justify-between gap-3">
           <div>
@@ -331,7 +331,7 @@ function retryAnalytics() {
       <section
         ref="annualSection"
         class="rounded-[30px] p-5 sm:p-6 text-white space-y-5"
-        style="background: linear-gradient(180deg, #329dd2 0%, rgba(50, 157, 210, 0.45) 55%, rgba(50, 157, 210, 0) 100%);"
+        style="background: #0a3a4f;"
       >
         <header class="flex items-start justify-between gap-3">
           <div>
@@ -392,14 +392,14 @@ function retryAnalytics() {
 
       <!-- Platform split -->
       <section
-        class="rounded-[30px] p-5 sm:p-6 text-white space-y-4"
-        style="background: linear-gradient(180deg, #329dd2 0%, rgba(50, 157, 210, 0.45) 55%, rgba(50, 157, 210, 0) 100%);"
+        class="rounded-[30px] p-5 sm:p-6 text-white space-y-4 flex flex-col"
+        style="background: #0a3a4f;"
       >
         <header>
           <h2 class="text-lg sm:text-xl font-bold tracking-tight m-0">{{ t('Platforms & Corpus Signals') }}</h2>
           <p class="text-[11px] text-sky-200/80 m-0 mt-1">{{ t('Corpus volume segmented by channel of origin') }}</p>
         </header>
-        <DonutBreakdown :items="platformItems" :total="platformTotal" :unit="t('sources')" />
+        <DonutBreakdown class="flex-1" :items="platformItems" :total="platformTotal" :unit="t('sources')" />
       </section>
     </div>
 

@@ -114,7 +114,7 @@ async function updateProvince(item: AdminSubmission, value: string) {
     <div
       v-if="!isAdmin"
       class="rounded-[30px] p-6 sm:p-10 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5"
-      style="background: linear-gradient(180deg, #329dd2 0%, rgba(50, 157, 210, 0.45) 55%, rgba(50, 157, 210, 0) 100%);"
+      style="background: #0a3a4f;"
     >
       <div class="flex items-center gap-4">
         <div class="w-14 h-14 rounded-2xl bg-black/40 flex items-center justify-center flex-shrink-0">
@@ -176,7 +176,7 @@ async function updateProvince(item: AdminSubmission, value: string) {
       <!-- Filters -->
       <section
         class="rounded-[26px] p-4 sm:p-5 text-white flex flex-col lg:flex-row lg:items-center justify-between gap-4"
-        style="background: linear-gradient(180deg, #329dd2 0%, rgba(50, 157, 210, 0.45) 55%, rgba(50, 157, 210, 0) 100%);"
+        style="background: #0a3a4f;"
       >
         <div class="flex flex-wrap items-center gap-3">
           <Select v-model="status">
@@ -233,7 +233,7 @@ async function updateProvince(item: AdminSubmission, value: string) {
         />
       </div>
 
-      <div v-else-if="isError" class="rounded-[26px] p-6 text-white" style="background: linear-gradient(180deg, #329dd2 0%, rgba(50, 157, 210, 0.45) 55%, rgba(50, 157, 210, 0) 100%);">
+      <div v-else-if="isError" class="rounded-[26px] p-6 text-white" style="background: #0a3a4f;">
         <p class="text-sm font-bold m-0">{{ t('Unable to load submissions') }}</p>
         <p class="text-xs text-sky-200/80 m-0 mt-1">{{ errorMessage }}</p>
       </div>
@@ -242,7 +242,7 @@ async function updateProvince(item: AdminSubmission, value: string) {
       <div
         v-else-if="!submissions?.length"
         class="rounded-[26px] p-10 text-white text-center"
-        style="background: linear-gradient(180deg, #329dd2 0%, rgba(50, 157, 210, 0.35) 55%, rgba(50, 157, 210, 0) 100%);"
+        style="background: #0a3a4f;"
       >
         <p class="text-base font-bold m-0">{{ t('No submissions match the current filters') }}</p>
         <p class="text-xs text-sky-200/80 m-0 mt-1">{{ t('Try changing the status or category filter.') }}</p>
@@ -254,7 +254,7 @@ async function updateProvince(item: AdminSubmission, value: string) {
           v-for="item in submissions"
           :key="item.id"
           class="rounded-[26px] p-5 text-white sm:p-6"
-          style="background: linear-gradient(180deg, #329dd2 0%, rgba(50, 157, 210, 0.45) 55%, rgba(50, 157, 210, 0) 100%);"
+          style="background: #0a3a4f;"
         >
           <div class="flex flex-col gap-5 lg:flex-row lg:items-stretch lg:justify-between">
             <div class="min-w-0 flex-1 space-y-4">
@@ -355,7 +355,7 @@ async function updateProvince(item: AdminSubmission, value: string) {
       <div v-else-if="activeTab === 'access'" class="space-y-5">
         <section
           class="rounded-[26px] p-4 sm:p-5 text-white flex flex-col lg:flex-row lg:items-center justify-between gap-4"
-          style="background: linear-gradient(180deg, #329dd2 0%, rgba(50, 157, 210, 0.45) 55%, rgba(50, 157, 210, 0) 100%);"
+          style="background: #0a3a4f;"
         >
           <div class="flex flex-wrap items-center gap-3">
             <input
@@ -391,7 +391,7 @@ async function updateProvince(item: AdminSubmission, value: string) {
         <div
           v-else-if="!adminUsers?.length"
           class="rounded-[26px] p-10 text-white text-center"
-          style="background: linear-gradient(180deg, #329dd2 0%, rgba(50, 157, 210, 0.35) 55%, rgba(50, 157, 210, 0) 100%);"
+          style="background: #0a3a4f;"
         >
           <p class="text-base font-bold m-0">{{ t('No users found') }}</p>
         </div>
@@ -401,7 +401,7 @@ async function updateProvince(item: AdminSubmission, value: string) {
             v-for="user in adminUsers"
             :key="user.id"
             class="rounded-[26px] p-5 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-            style="background: linear-gradient(180deg, #329dd2 0%, rgba(50, 157, 210, 0.45) 55%, rgba(50, 157, 210, 0) 100%);"
+            style="background: #0a3a4f;"
           >
             <div class="min-w-0">
               <h2 class="text-base font-bold m-0 truncate">{{ user.display_name || user.email }}</h2>
@@ -428,7 +428,7 @@ async function updateProvince(item: AdminSubmission, value: string) {
         <div
           v-else-if="!auditLog?.length"
           class="rounded-[26px] p-10 text-white text-center"
-          style="background: linear-gradient(180deg, #329dd2 0%, rgba(50, 157, 210, 0.35) 55%, rgba(50, 157, 210, 0) 100%);"
+          style="background: #0a3a4f;"
         >
           <p class="text-base font-bold m-0">{{ t('No audit events yet.') }}</p>
         </div>
@@ -438,7 +438,7 @@ async function updateProvince(item: AdminSubmission, value: string) {
             v-for="event in auditLog"
             :key="event.id"
             class="rounded-[22px] p-4 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-            style="background: linear-gradient(180deg, #329dd2 0%, rgba(50, 157, 210, 0.35) 55%, rgba(50, 157, 210, 0) 100%);"
+            style="background: #0a3a4f;"
           >
             <div class="min-w-0 space-y-1">
               <div class="flex flex-wrap items-center gap-2">

@@ -100,7 +100,7 @@ function submitResearch() {
     <div
       v-if="!authUser"
       class="rounded-[30px] p-6 sm:p-10 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5"
-      style="background: linear-gradient(180deg, #329dd2 0%, rgba(50, 157, 210, 0.45) 55%, rgba(50, 157, 210, 0) 100%);"
+      style="background: #0a3a4f;"
     >
       <div class="flex items-center gap-4">
         <div class="w-14 h-14 rounded-2xl bg-black/40 flex items-center justify-center flex-shrink-0">
@@ -122,7 +122,7 @@ function submitResearch() {
       <form
         @submit.prevent="submitResearch"
         class="rounded-[30px] p-5 sm:p-7 text-white space-y-4"
-        style="background: linear-gradient(180deg, #329dd2 0%, rgba(50, 157, 210, 0.45) 55%, rgba(50, 157, 210, 0) 100%);"
+        style="background: #0a3a4f;"
       >
         <header class="flex items-center justify-between gap-3">
           <div class="flex items-center gap-2.5 min-w-0">
@@ -230,7 +230,7 @@ function submitResearch() {
       <!-- How it works -->
       <aside
         class="rounded-[30px] p-5 sm:p-7 text-white flex flex-col justify-between gap-5"
-        style="background: linear-gradient(180deg, #329dd2 0%, rgba(50, 157, 210, 0.35) 55%, rgba(50, 157, 210, 0) 100%);"
+        style="background: #0a3a4f;"
       >
         <div class="space-y-4">
           <header class="flex items-center gap-2.5">

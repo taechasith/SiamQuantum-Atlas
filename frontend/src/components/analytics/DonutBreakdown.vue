@@ -90,8 +90,8 @@ const segments = computed(() => {
 </script>
 
 <template>
-  <div ref="rootRef" class="flex w-full flex-col xl:flex-row items-center justify-center gap-4 xl:gap-8">
-    <div class="relative h-[180px] w-[180px] xl:h-[200px] xl:w-[200px] flex-shrink-0">
+  <div ref="rootRef" class="flex w-full flex-col xl:flex-row items-center xl:items-end justify-center xl:justify-between gap-4 xl:gap-8">
+    <div class="relative h-[180px] w-[180px] xl:h-[240px] xl:w-[240px] flex-shrink-0">
       <svg viewBox="0 0 100 100" class="w-full h-full -rotate-90">
         <circle cx="50" cy="50" :r="DONUT_R" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="12" />
         <circle
@@ -117,7 +117,7 @@ const segments = computed(() => {
       </div>
     </div>
 
-    <div class="w-full max-w-[320px] xl:max-w-none xl:flex-1 space-y-2.5">
+    <div class="w-full max-w-[320px] xl:max-w-none xl:flex-1 space-y-2.5 xl:space-y-4">
       <div v-for="segment in segments" :key="segment.key" class="flex items-center gap-2 min-w-0 text-xs">
         <span class="h-2 w-2 rounded-full flex-shrink-0" :style="{ background: segment.color }" />
         <span class="font-semibold text-white/90 truncate">{{ segment.name }}</span>
