@@ -490,7 +490,7 @@ function coverTint(platform: string): string {
         </div>
 
         <!-- Pagination Footer -->
-        <div class="p-4 bg-transparent flex flex-col items-center gap-3 text-xs font-mono text-white/80 sm:flex-row sm:justify-between">
+        <div class="py-4 bg-transparent flex flex-col items-center gap-3 text-xs font-mono text-white/80 sm:flex-row sm:justify-between">
           <div class="w-full text-center sm:w-auto sm:text-left">
             {{ t('Showing') }} {{ shownStart }}–{{ shownEnd }} {{ t('of') }} {{ filteredSources.length }} {{ t('records') }}
           </div>

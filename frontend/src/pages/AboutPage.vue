@@ -92,7 +92,7 @@ const copy = computed(() =>
 <template>
   <div class="w-full pb-10">
     <section class="relative flex text-white">
-      <div class="hero-aurora relative flex w-full flex-col justify-between gap-12 overflow-hidden rounded-[26px] px-6 pb-10 pt-6 min-h-[500px] sm:px-10 sm:pb-12 sm:pt-8 sm:min-h-[560px] md:min-h-[calc(100dvh-56px)] lg:pb-16 lg:pt-10">
+      <div class="hero-aurora relative flex w-full flex-col justify-between gap-12 overflow-hidden rounded-[26px] px-6 pb-10 pt-6 min-h-[calc(100dvh-116px)] sm:px-10 sm:pb-12 sm:pt-8 sm:min-h-[560px] md:min-h-[calc(100dvh-56px)] lg:pb-16 lg:pt-10">
         <div class="relative z-10 hidden w-full pb-6 pt-0 md:pb-8 md:pt-0 lg:block">
           <div class="grid gap-6 lg:grid-cols-4 lg:gap-6">
             <div class="lg:col-start-3">
@@ -128,19 +128,19 @@ const copy = computed(() =>
 
     <section class="relative pb-10 pt-6">
       <div class="relative grid w-full grid-cols-2 gap-3 sm:gap-4 md:grid-rows-2 md:min-h-[calc(100dvh-56px)]">
-        <article class="rounded-[22px] p-5 text-white flex flex-col items-start justify-center gap-2 text-left min-h-[124px]">
+        <article class="rounded-[22px] p-5 text-white flex flex-col items-center justify-center gap-2 text-center min-h-[124px]">
           <strong class="whitespace-nowrap !text-[29px] sm:!text-[clamp(2.8rem,6vw,7.2rem)] font-black font-mono text-white leading-none"><CountTo v-if="stats" :value="stats.total_sources" :duration="1000" /><span v-else>—</span></strong>
           <span class="!text-[9px] sm:!text-[clamp(1.2rem,2.6vw,3rem)] font-mono uppercase tracking-[0.12em] text-white leading-tight">{{ copy.stats.sources }}</span>
         </article>
-        <article class="rounded-[22px] p-5 text-white flex flex-col items-start justify-center gap-2 text-left min-h-[124px]">
+        <article class="rounded-[22px] p-5 text-white flex flex-col items-center justify-center gap-2 text-center min-h-[124px]">
           <strong class="whitespace-nowrap !text-[29px] sm:!text-[clamp(2.8rem,6vw,7.2rem)] font-black font-mono text-white leading-none"><CountTo v-if="stats" :value="stats.total_triplets" format :duration="1200" /><span v-else>—</span></strong>
           <span class="!text-[9px] sm:!text-[clamp(1.2rem,2.6vw,3rem)] font-mono uppercase tracking-[0.12em] text-white leading-tight">{{ copy.stats.triplets }}</span>
         </article>
-        <article class="rounded-[22px] p-5 text-white flex flex-col items-start justify-center gap-2 text-left min-h-[124px]">
+        <article class="rounded-[22px] p-5 text-white flex flex-col items-center justify-center gap-2 text-center min-h-[124px]">
           <strong class="whitespace-nowrap !text-[29px] sm:!text-[clamp(2.8rem,6vw,7.2rem)] font-black font-mono text-white leading-none"><CountTo v-if="stats" :value="stats.geo_count" :duration="900" /><span v-else>—</span></strong>
           <span class="!text-[9px] sm:!text-[clamp(1.2rem,2.6vw,3rem)] font-mono uppercase tracking-[0.12em] text-white leading-tight">{{ copy.stats.sites }}</span>
         </article>
-        <article class="rounded-[22px] p-5 text-white flex flex-col items-start justify-center gap-2 text-left min-h-[124px]">
+        <article class="rounded-[22px] p-5 text-white flex flex-col items-center justify-center gap-2 text-center min-h-[124px]">
           <strong class="whitespace-nowrap !text-[22px] sm:!text-[clamp(2.4rem,4.8vw,5.6rem)] font-black font-mono text-white leading-none">{{ yearRange }}</strong>
           <span class="!text-[9px] sm:!text-[clamp(1.2rem,2.6vw,3rem)] font-mono uppercase tracking-[0.12em] text-white leading-tight">{{ copy.stats.span }}</span>
         </article>
@@ -177,7 +177,7 @@ const copy = computed(() =>
       </div>
     </section>
 
-    <section class="relative overflow-hidden rounded-[26px] bg-[linear-gradient(120deg,#329dd2_0%,#0a3a4f_55%,#080f1b_100%)] p-5 md:p-6">
+    <section class="relative overflow-hidden rounded-[26px] bg-[#0a3a4f] p-5 md:p-6">
       <div class="pointer-events-none absolute -right-12 -top-20 h-56 w-56 rounded-full bg-sky-300/15 blur-3xl" />
       <div class="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
