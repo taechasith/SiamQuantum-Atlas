@@ -111,8 +111,8 @@ const navItems = computed(() => {
   const items = [
     {
       name: 'Home',
-      path: '/atlas',
-      icon: 'atlas',
+      path: '/database',
+      icon: 'database',
     },
     {
       name: 'Analytics',
@@ -120,9 +120,9 @@ const navItems = computed(() => {
       icon: 'analytics',
     },
     {
-      name: 'Corpus Database',
-      path: '/database',
-      icon: 'database',
+      name: 'Atlas',
+      path: '/atlas',
+      icon: 'atlas',
     },
     {
       name: 'Research Input',
@@ -141,9 +141,9 @@ const navItems = computed(() => {
 })
 
 const mobileTabs = [
-  { name: 'Home', shortName: 'Home', path: '/atlas', icon: 'atlas' },
+  { name: 'Home', shortName: 'Home', path: '/database', icon: 'database' },
   { name: 'Analytics', shortName: 'Analytics', path: '/dashboard', icon: 'analytics' },
-  { name: 'Source Library', shortName: 'Sources', path: '/database', icon: 'database' },
+  { name: 'Atlas', shortName: 'Atlas', path: '/atlas', icon: 'atlas' },
   { name: 'About', shortName: 'About', path: '/about', icon: 'about' },
   { name: 'Profile', shortName: 'Profile', path: '/profile', icon: 'profile' },
 ]
@@ -155,7 +155,7 @@ const dockOffsetStyle = computed(() => ({
 
 <template>
   <TooltipProvider>
-    <div class="h-dvh w-full bg-[#080f1b] text-zinc-100 flex flex-col lg:flex-row overflow-hidden font-sans antialiased">
+    <div class="relative h-dvh w-full bg-[#080f1b] text-zinc-100 flex flex-col lg:flex-row overflow-hidden font-sans antialiased">
       <!-- ── EXPANDABLE SIDEBAR / DOCK (w-[108px] collapsed, w-[330px] expanded) ────────────────── -->
       <div
         class="hidden lg:flex h-full flex-col flex-shrink-0 relative transition-all duration-300 ease-[cubic-bezier(0.2,0,0,1)]"
@@ -173,7 +173,7 @@ const dockOffsetStyle = computed(() => ({
             :class="expandedView ? 'max-h-52 opacity-100 mb-3' : 'max-h-0 opacity-0 mb-0 pointer-events-none'"
           >
             <router-link
-              to="/atlas"
+              to="/database"
               class="sidebar-brand flex flex-col items-center justify-center no-underline group pt-1"
               aria-label="SiamQuantum Atlas"
             >
@@ -298,16 +298,18 @@ const dockOffsetStyle = computed(() => ({
             <AppTooltip :content="t('Switch language')" side="top">
               <button
                 type="button"
-                class="flex h-10 w-full items-center gap-2 rounded-[14px] bg-white/[0.04] px-2.5 text-slate-400 transition hover:bg-white/[0.07] hover:text-white"
+                class="flex h-11 w-full items-center gap-3 rounded-[16px] bg-white/[0.04] px-2.5 text-slate-400 transition hover:bg-white/[0.07] hover:text-white"
                 :class="expandedView ? 'justify-between' : 'justify-center'"
                 :aria-label="t('Switch language')"
                 @click="toggleLang"
               >
-                <span v-if="expandedView" class="flex min-w-0 items-center gap-2">
-                  <svg class="h-4 w-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="9" />
-                    <path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18" />
-                  </svg>
+                <span v-if="expandedView" class="flex min-w-0 items-center gap-3">
+                  <span class="w-9 h-9 flex-shrink-0 flex items-center justify-center">
+                    <svg class="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="12" cy="12" r="9" />
+                      <path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18" />
+                    </svg>
+                  </span>
                   <span class="truncate text-xs font-medium">{{ lang === 'th' ? 'Thailand' : 'English' }}</span>
                 </span>
                 <span class="inline-flex items-center justify-center text-white/75">
@@ -381,10 +383,10 @@ const dockOffsetStyle = computed(() => ({
             route.path === '/atlas' || route.path === '/map' || route.path === '/network'
               ? 'p-0 overflow-hidden'
               : route.path === '/dashboard'
-                ? 'overflow-y-auto p-5 md:p-7 lg:pl-12'
+                ? 'overflow-y-auto p-5 pb-24 md:p-7 md:pb-24 lg:pb-7 lg:pl-12'
                 : route.path === '/profile'
-                  ? 'overflow-y-auto p-5 md:p-7 lg:overflow-hidden lg:pl-12'
-                  : 'overflow-y-auto p-5 md:p-7 lg:pl-12'
+                  ? 'overflow-y-auto p-5 pb-24 md:p-7 md:pb-24 lg:overflow-hidden lg:pb-7 lg:pl-12'
+                  : 'overflow-y-auto p-5 pb-24 md:p-7 md:pb-24 lg:pb-7 lg:pl-12'
           ]"
         >
           <router-view />
@@ -393,48 +395,48 @@ const dockOffsetStyle = computed(() => ({
 
       <!-- ── MOBILE TABS ───────────────────────────────────────────────── -->
       <nav
-        class="lg:hidden flex-none z-50 border-t border-white/[0.08] bg-[#080f1b]/95 backdrop-blur-xl"
+        class="lg:hidden absolute inset-x-0 bottom-0 z-50 px-3 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] pt-1 pointer-events-none"
         aria-label="Mobile navigation"
       >
-        <div class="flex w-full items-stretch justify-around px-1.5 pb-[env(safe-area-inset-bottom)]">
+        <div class="pointer-events-auto flex w-full items-stretch justify-around gap-0.5 rounded-[26px] border border-white/[0.08] bg-white/[0.07] px-1.5 py-1.5 shadow-[0_12px_40px_-12px_rgba(0,0,0,0.55)] backdrop-blur-2xl">
           <router-link
             v-for="tab in mobileTabs"
             :key="tab.path"
             :to="tab.path"
-            class="group relative flex flex-1 flex-col items-center justify-center gap-1 min-h-[62px] px-0.5 py-2 text-[8px] font-semibold uppercase tracking-[0.03em] transition-colors no-underline"
-            :class="route.path === tab.path ? 'text-white' : 'text-zinc-500 hover:text-zinc-200'"
+            class="group relative flex flex-1 flex-col items-center justify-center min-h-[54px] px-0.5 py-1 rounded-[20px] transition-all duration-300 no-underline"
+            :class="route.path === tab.path ? 'text-white' : 'text-white/40 hover:text-white/75'"
           >
             <span
-              class="flex h-9 w-12 items-center justify-center rounded-2xl transition-all duration-200"
+              class="flex h-11 w-14 items-center justify-center rounded-full transition-all duration-300"
               :class="route.path === tab.path
-                ? 'bg-white text-slate-950 shadow-lg shadow-white/10'
-                : 'group-hover:bg-white/[0.06]'"
+                ? 'bg-white/[0.12] shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_4px_14px_rgba(0,0,0,0.25)]'
+                : 'bg-transparent group-hover:bg-white/[0.05]'"
             >
-              <svg v-if="tab.icon === 'dashboard'" class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+              <svg v-if="tab.icon === 'dashboard'" class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
                 <rect x="3" y="3" width="7" height="7" rx="2" />
                 <rect x="14" y="3" width="7" height="7" rx="2" />
                 <rect x="3" y="14" width="7" height="7" rx="2" />
                 <rect x="14" y="14" width="7" height="7" rx="2" />
               </svg>
-              <svg v-else-if="tab.icon === 'atlas'" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <svg v-else-if="tab.icon === 'atlas'" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="9" />
                 <path d="M3.5 9h17M3.5 15h17M12 3c2.4 2.4 3.7 5.3 3.7 9S14.4 18.6 12 21M12 3C9.6 5.4 8.3 8.3 8.3 12s1.3 6.6 3.7 9" />
               </svg>
-              <svg v-else-if="tab.icon === 'analytics'" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <svg v-else-if="tab.icon === 'analytics'" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M4 18l5-6 4 3 7-9" />
                 <path d="M4 4v14h16" />
               </svg>
-              <svg v-else-if="tab.icon === 'database'" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <svg v-else-if="tab.icon === 'database'" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <ellipse cx="12" cy="6.5" rx="7" ry="3" />
                 <path d="M5 6.5v5c0 1.66 3.13 3 7 3s7-1.34 7-3v-5" />
                 <path d="M5 11.5v5c0 1.66 3.13 3 7 3s7-1.34 7-3v-5" />
               </svg>
-              <svg v-else-if="tab.icon === 'about'" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <svg v-else-if="tab.icon === 'about'" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="9" />
                 <path d="M12 11v5" />
                 <circle cx="12" cy="7.5" r="0.8" fill="currentColor" stroke="none" />
               </svg>
-              <svg v-else-if="tab.icon === 'profile'" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <svg v-else-if="tab.icon === 'profile'" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="8" r="4" />
                 <path d="M4 21a8 8 0 0 1 16 0" />
               </svg>
