@@ -5,6 +5,7 @@ import { useApprovedSubmissionsQuery, useSourcesQuery, type AdminSubmission, typ
 import Skeleton from '@/components/ui/Skeleton.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import AppTooltip from '@/components/ui/AppTooltip.vue'
+import FilterFab from '@/components/ui/FilterFab.vue'
 import SegmentedToggle from '@/components/ui/SegmentedToggle.vue'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { t } from '@/composables/useLocale'
@@ -16,6 +17,11 @@ const { data: approvedSubmissions } = useApprovedSubmissionsQuery()
 const searchQuery = ref(String(route.query.q ?? ''))
 const selectedPlatform = ref('all')
 const selectedYear = ref('all')
+const filtersOpen = ref(false)
+
+function toggleFilters() {
+  filtersOpen.value = !filtersOpen.value
+}
 const currentPage = ref(1)
 const pageSize = 16
 
@@ -172,21 +178,6 @@ function formatCount(value?: number): string {
   if (!value) return ''
   return new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(value)
 }
-
-function coverTint(platform: string): string {
-  switch (platform) {
-    case 'youtube':
-      return 'bg-gradient-to-br from-rose-500/30 via-slate-950 to-black'
-    case 'gdelt':
-      return 'bg-gradient-to-br from-sky-500/30 via-slate-950 to-black'
-    case 'manual_seed':
-      return 'bg-gradient-to-br from-amber-500/30 via-slate-950 to-black'
-    case 'community':
-      return 'bg-gradient-to-br from-emerald-500/30 via-slate-950 to-black'
-    default:
-      return 'bg-gradient-to-br from-cyan-500/30 via-slate-950 to-black'
-  }
-}
 </script>
 
 <template>
@@ -256,7 +247,10 @@ function coverTint(platform: string): string {
     <!-- Table Card Container (Royal Sapphire CI: Zero Shadow, Zero Stroke) -->
     <div class="w-full text-white overflow-hidden space-y-4">
       <!-- Filters Bar inside Card -->
-      <div class="flex flex-col gap-3 bg-transparent w-full sm:flex-row sm:items-center sm:justify-end">
+      <div
+        class="flex flex-col gap-3 bg-transparent w-full sm:flex-row sm:items-center sm:justify-end"
+        :class="filtersOpen ? '' : 'hidden lg:flex'"
+      >
         <div class="relative order-1 w-full max-w-[420px] sm:order-1">
           <svg
             class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/60"
@@ -434,24 +428,7 @@ function coverTint(platform: string): string {
                   class="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                   @error="markThumbFailed(item.id)"
                 />
-                <div v-else class="flex h-full w-full items-center justify-center" :class="coverTint(item.platform)">
-                  <svg v-if="item.platform === 'youtube'" class="h-14 w-14 text-white/60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="10" />
-                    <path d="m10 8 6 4-6 4V8Z" />
-                  </svg>
-                  <svg v-else-if="item.platform === 'gdelt'" class="h-14 w-14 text-white/60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2" />
-                    <path d="M18 14h-8M15 18h-5M10 6h8v4h-8V6Z" />
-                  </svg>
-                  <svg v-else-if="item.platform === 'web'" class="h-14 w-14 text-white/60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="10" />
-                    <line x1="2" y1="12" x2="22" y2="12" />
-                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
-                  </svg>
-                  <svg v-else class="h-14 w-14 text-white/60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z" />
-                  </svg>
-                </div>
+                <div v-else class="h-full w-full bg-black" />
                 <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/5 to-transparent" />
                 <span
                   class="absolute left-3 top-3 rounded-full px-2 py-0.5 font-mono text-[10px] font-bold text-white backdrop-blur"
@@ -515,6 +492,8 @@ function coverTint(platform: string): string {
         </div>
       </div>
     </div>
+
+    <FilterFab @toggle="toggleFilters" />
 
   </div>
 </template>

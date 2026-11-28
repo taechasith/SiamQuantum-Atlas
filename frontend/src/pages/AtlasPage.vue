@@ -6,6 +6,7 @@ import QuantumGlobe from '@/components/globe/QuantumGlobe.vue'
 import GeoMap from '@/components/map/GeoMap.vue'
 import NetworkPage from '@/pages/NetworkPage.vue'
 import AppTooltip from '@/components/ui/AppTooltip.vue'
+import FilterFab from '@/components/ui/FilterFab.vue'
 import {
   Select as UiSelect,
   SelectContent as UiSelectContent,
@@ -275,17 +276,6 @@ watch(mode, () => {
         <header class="flex flex-wrap items-start justify-between gap-3 p-5 md:p-7">
           <div class="pointer-events-auto flex w-full items-center justify-between gap-3 lg:w-auto lg:justify-start">
             <h1 class="pointer-events-auto whitespace-nowrap text-xl font-black tracking-tight text-white sm:text-2xl md:text-[36px] leading-tight m-0 uppercase lg:ml-6">SIAM QUANTUM ATLAS</h1>
-            <button
-              type="button"
-              class="relative inline-flex h-8 w-8 items-center justify-center rounded-full text-white/75 transition hover:bg-white/10 hover:text-white lg:hidden"
-              :aria-label="t('Filters')"
-              @click="filtersOpen = !filtersOpen"
-            >
-              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M4 6h16M7 12h10M10 18h4" />
-              </svg>
-              <span v-if="activeFilterCount" class="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-[#ff4c2b]" />
-            </button>
           </div>
 
           <div class="pointer-events-auto flex w-full items-center overflow-hidden atlas-ci-bar rounded-full sm:w-auto">
@@ -307,6 +297,8 @@ watch(mode, () => {
             </button>
           </div>
         </header>
+
+        <FilterFab :count="activeFilterCount" @toggle="filtersOpen = !filtersOpen" />
 
         <aside
           class="pointer-events-auto absolute left-5 right-5 top-32 w-auto max-w-none atlas-ci-panel rounded-[26px] p-4 text-white md:left-7 md:right-auto md:top-24 md:max-w-[19rem] lg:ml-6"

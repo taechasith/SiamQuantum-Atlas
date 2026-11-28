@@ -5,6 +5,7 @@ import { useCorpusCoverageQuery, useStatsSummaryQuery, type AnalyticsFilters } f
 import DonutBreakdown from '@/components/analytics/DonutBreakdown.vue'
 import AppTooltip from '@/components/ui/AppTooltip.vue'
 import CountTo from '@/components/ui/CountTo.vue'
+import FilterFab from '@/components/ui/FilterFab.vue'
 import {
   Select as UiSelect,
   SelectContent as UiSelectContent,
@@ -17,6 +18,11 @@ import { t } from '@/composables/useLocale'
 const selectedYear = ref('all')
 const selectedPlatform = ref('all')
 const selectedDomain = ref('all')
+const filtersOpen = ref(false)
+
+function toggleFilters() {
+  filtersOpen.value = !filtersOpen.value
+}
 const activeFilters = computed<AnalyticsFilters>(() => ({
   year: selectedYear.value === 'all' ? undefined : selectedYear.value,
   platform: selectedPlatform.value === 'all' ? undefined : selectedPlatform.value,
@@ -214,7 +220,10 @@ function retryAnalytics() {
         </AppTooltip>
       </div>
 
-      <div class="grid w-full grid-cols-2 gap-2 lg:flex lg:w-auto lg:flex-nowrap lg:items-center">
+      <div
+        class="grid w-full grid-cols-2 gap-2 lg:flex lg:w-auto lg:flex-nowrap lg:items-center"
+        :class="filtersOpen ? '' : 'hidden'"
+      >
         <UiSelect v-model="selectedPlatform">
           <UiSelectTrigger class="w-full bg-[#0a3a4f] hover:bg-[#0e4a63] lg:w-[178px]">
             <UiSelectValue />
@@ -403,6 +412,7 @@ function retryAnalytics() {
       </section>
     </div>
 
+    <FilterFab @toggle="toggleFilters" />
 
   </div>
 </template>
