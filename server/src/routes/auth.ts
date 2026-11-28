@@ -60,16 +60,79 @@ function userResponse(user: LocalUser) {
   }
 }
 
-authRoutes.get('/auth/config', (c) =>
-  ok(c, {
-    enabled: false,
+authRoutes.get('/auth/config', (c) => {
+  const googleClientId = c.env?.GOOGLE_CLIENT_ID ?? process.env.GOOGLE_CLIENT_ID ?? ''
+  return ok(c, {
+    enabled: Boolean(googleClientId),
     auth_mode: 'local',
     local_mode: true,
-    google_oauth_available: false,
+    google_oauth_available: Boolean(googleClientId),
+    google_client_id: googleClientId,
     supabase_url: '',
     supabase_publishable_key: '',
   })
-)
+})
+
+const googleAuthSchema = z.object({
+  credential: z.string().min(20),
+})
+
+authRoutes.post('/auth/google', async (c) => {
+  const sql = getSql(c)
+  const clientId = c.env?.GOOGLE_CLIENT_ID ?? process.env.GOOGLE_CLIENT_ID
+  if (!clientId) return fail(c, 503, 'google_not_configured', 'Google sign-in is not configured.')
+  const parsed = googleAuthSchema.safeParse(await c.req.json().catch(() => ({})))
+  if (!parsed.success) return fail(c, 422, 'validation_failed', 'A Google credential is required.')
+  try {
+    const res = await fetch(
+      `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(parsed.data.credential)}`,
+      { signal: AbortSignal.timeout(10_000) }
+    )
+    if (!res.ok) return fail(c, 401, 'google_invalid', 'Invalid Google credential.')
+    const info = (await res.json()) as {
+      aud?: string
+      email?: string
+      email_verified?: string | boolean
+      name?: string
+      given_name?: string
+      picture?: string
+    }
+    if (info.aud !== clientId) return fail(c, 401, 'google_invalid', 'Google credential audience mismatch.')
+    if (!info.email || !(info.email_verified === true || info.email_verified === 'true')) {
+      return fail(c, 401, 'google_email_unverified', 'Google account email is not verified.')
+    }
+
+    const email = info.email.toLowerCase()
+    let [user] = await sql<LocalUser[]>`
+      SELECT * FROM local_users WHERE email = ${email} LIMIT 1
+    `
+    if (!user) {
+      const id = newUserId()
+      const salt = newSalt()
+      const now = nowIso()
+      const displayName =
+        (info.name ?? info.given_name ?? email.split('@')[0] ?? 'Researcher').trim() || 'Researcher'
+      ;[user] = await sql<LocalUser[]>`
+        INSERT INTO local_users
+          (id, email, password_salt, password_hash, display_name, avatar_url, role, created_at, updated_at)
+        VALUES
+          (${id}, ${email}, ${salt}, ${hashPassword(newSalt(), salt)}, ${displayName}, ${info.picture ?? null}, 'user', ${now}, ${now})
+        RETURNING *
+      `
+    }
+    if (!user) return fail(c, 500, 'google_login_failed', 'Failed to create or load the account.')
+    const token = await createSession(c, user.id)
+    setSessionCookie(c, token)
+    return ok(c, userResponse(user))
+  } catch (error) {
+    return fail(
+      c,
+      500,
+      'google_login_failed',
+      error instanceof Error ? error.message : 'Failed to sign in with Google'
+    )
+  }
+})
 
 authRoutes.post('/auth/local/register', async (c) => {
   const sql = getSql(c)

@@ -313,6 +313,25 @@ export function useAuthUserQuery() {
   })
 }
 
+export function useAuthConfigQuery() {
+  return useQuery({
+    queryKey: ['auth', 'config'],
+    queryFn: async (): Promise<{ google_oauth_available: boolean; google_client_id: string }> => {
+      try {
+        const res = await fetch('/api/auth/config')
+        const json = await res.json()
+        return {
+          google_oauth_available: Boolean(json?.data?.google_oauth_available),
+          google_client_id: json?.data?.google_client_id ?? '',
+        }
+      } catch {
+        return { google_oauth_available: false, google_client_id: '' }
+      }
+    },
+    staleTime: Infinity,
+  })
+}
+
 export function useLocalLoginMutation() {
   return useMutation({
     mutationFn: async (payload: { email: string; password?: string }) => {

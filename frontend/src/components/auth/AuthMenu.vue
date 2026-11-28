@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useQueryClient } from '@tanstack/vue-query'
 import {
+  useAuthConfigQuery,
   useAuthUserQuery,
   useLocalLoginMutation,
   useLocalLogoutMutation,
@@ -19,6 +20,7 @@ const emit = defineEmits<{ (e: 'close'): void }>()
 
 const queryClient = useQueryClient()
 const { data: user, refetch } = useAuthUserQuery()
+const { data: authConfig } = useAuthConfigQuery()
 const loginMutation = useLocalLoginMutation()
 const registerMutation = useLocalRegisterMutation()
 const logoutMutation = useLocalLogoutMutation()
@@ -42,6 +44,85 @@ const showConfirmPassword = ref(false)
 onMounted(() => {
   if (props.autoOpen) showLoginModal.value = true
 })
+
+const googleButton = ref<HTMLElement | null>(null)
+const googleClientId = ref('')
+let googleScriptPromise: Promise<void> | null = null
+
+function loadGoogleScript(): Promise<void> {
+  if (typeof window === 'undefined') return Promise.resolve()
+  if ((window as any).google?.accounts?.id) return Promise.resolve()
+  if (!googleScriptPromise) {
+    googleScriptPromise = new Promise((resolve, reject) => {
+      const script = document.createElement('script')
+      script.src = 'https://accounts.google.com/gsi/client'
+      script.async = true
+      script.defer = true
+      script.onload = () => resolve()
+      script.onerror = () => reject(new Error('Failed to load Google Identity Services'))
+      document.head.appendChild(script)
+    })
+  }
+  return googleScriptPromise
+}
+
+async function renderGoogleButton() {
+  if (!googleClientId.value || !googleButton.value) return
+  try {
+    await loadGoogleScript()
+    const google = (window as any).google
+    if (!google?.accounts?.id) return
+    google.accounts.id.initialize({
+      client_id: googleClientId.value,
+      callback: handleGoogleCredential,
+      ux_mode: 'popup',
+    })
+    google.accounts.id.renderButton(googleButton.value, {
+      theme: 'outline',
+      size: 'large',
+      shape: 'pill',
+      text: 'continue_with',
+      width: 320,
+    })
+  } catch {
+    // Fall back to email sign-in when Google Identity Services is unavailable.
+  }
+}
+
+watch(
+  [authConfig, showLoginModal],
+  () => {
+    googleClientId.value = (authConfig.value as { google_client_id?: string } | undefined)?.google_client_id ?? ''
+    if (showLoginModal.value) {
+      void nextTick(() => renderGoogleButton())
+    }
+  },
+  { immediate: true }
+)
+
+async function handleGoogleCredential(response: { credential?: string }) {
+  if (!response?.credential) return
+  isLoggingIn.value = true
+  loginError.value = ''
+  try {
+    const res = await fetch('/api/auth/google', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ credential: response.credential }),
+    })
+    const json = await res.json().catch(() => null)
+    if (!res.ok || !json?.ok) {
+      throw new Error(json?.error?.message || t('Google sign-in failed'))
+    }
+    if (rememberEmail.value) localStorage.setItem('sq_remember_email', json?.data?.user?.email ?? '')
+    await refetch()
+    showLoginModal.value = false
+  } catch (err: any) {
+    loginError.value = err.message || t('Google sign-in failed')
+  } finally {
+    isLoggingIn.value = false
+  }
+}
 
 const displayName = computed(
   () => user.value?.display_name || user.value?.email?.split('@')[0] || 'Researcher'
@@ -234,6 +315,15 @@ async function handleLogout() {
 
               <div v-if="loginError" class="mt-5 rounded-xl bg-rose-50 px-4 py-3 text-xs leading-5 text-rose-600">
                 {{ loginError }}
+              </div>
+
+              <div v-if="googleClientId" class="mt-6">
+                <div ref="googleButton" class="flex w-full justify-center overflow-hidden rounded-full" />
+                <div class="mt-5 flex items-center gap-3 text-[10px] font-mono uppercase tracking-[0.18em] text-slate-400">
+                  <span class="h-px flex-1 bg-slate-200" />
+                  {{ t('or continue with email') }}
+                  <span class="h-px flex-1 bg-slate-200" />
+                </div>
               </div>
 
               <form @submit.prevent="handleLogin" class="mt-8 space-y-5">

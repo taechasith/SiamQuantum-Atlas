@@ -33,6 +33,10 @@ export interface AppBindings {
   R2_BUCKET?: string
   YOUTUBE_API_KEY?: string
   GDELT_BASE_URL?: string
+  OPENCODE_API_KEY?: string
+  OPENCODE_BASE_URL?: string
+  OPENCODE_MODEL?: string
+  GOOGLE_CLIENT_ID?: string
 }
 
 export type AppEnv = {
