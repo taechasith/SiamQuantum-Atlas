@@ -1,6 +1,8 @@
 import { Hono } from 'hono'
 import { getSql, type AppEnv } from '../db/client'
-import { ok } from '../lib/http'
+import { requireAdmin } from '../lib/auth'
+import { fail, ok } from '../lib/http'
+import { manualIngest } from '../lib/ingest'
 
 export const systemRoutes = new Hono<AppEnv>()
 
@@ -31,4 +33,24 @@ systemRoutes.get('/pipeline/live', async (c) => {
     SELECT updated_at FROM pipeline_meta WHERE key = 'last_ingest_at' LIMIT 1
   `
   return ok(c, { items: rows, last_ingest_at: lastIngest?.updated_at ?? null })
+})
+
+systemRoutes.post('/pipeline/ingest', async (c) => {
+  const admin = await requireAdmin(c)
+  if (admin instanceof Response) return admin
+  const sql = getSql(c)
+  try {
+    const result = await manualIngest(sql, {
+      youtubeApiKey: c.env?.YOUTUBE_API_KEY ?? process.env.YOUTUBE_API_KEY,
+      gdeltBaseUrl: c.env?.GDELT_BASE_URL ?? process.env.GDELT_BASE_URL,
+    })
+    return ok(c, result)
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Ingest failed'
+    if (message.startsWith('cooldown:')) {
+      const retryAfter = Number.parseInt(message.split(':')[1] ?? '', 10) || 300
+      return fail(c, 429, 'ingest_cooldown', `Try again in ${retryAfter} seconds.`, { retry_after: retryAfter })
+    }
+    return fail(c, 500, 'ingest_failed', message)
+  }
 })

@@ -81,6 +81,30 @@ async function patchSubmission(item: AdminSubmission, patch: Record<string, unkn
 async function updateProvince(item: AdminSubmission, value: string) {
   await patchSubmission(item, { province_code: value === 'none' ? null : value })
 }
+
+const isFetchingData = ref(false)
+const fetchMessage = ref('')
+const fetchError = ref('')
+
+async function triggerFetch() {
+  if (isFetchingData.value) return
+  isFetchingData.value = true
+  fetchMessage.value = ''
+  fetchError.value = ''
+  try {
+    const res = await fetch('/api/pipeline/ingest', { method: 'POST' })
+    const json = await res.json().catch(() => null)
+    if (!res.ok || !json?.ok) {
+      throw new Error(json?.error?.message || t('Failed to fetch new data'))
+    }
+    const data = json.data ?? {}
+    fetchMessage.value = `${t('Fetched')} ${data.inserted ?? 0} ${t('new sources')} · YouTube ${data.youtube ?? 0} · GDELT ${data.gdelt ?? 0}`
+  } catch (err: any) {
+    fetchError.value = err?.message || t('Failed to fetch new data')
+  } finally {
+    isFetchingData.value = false
+  }
+}
 </script>
 
 <template>
@@ -105,9 +129,32 @@ async function updateProvince(item: AdminSubmission, value: string) {
           </button>
         </AppTooltip>
       </div>
-      <span class="self-start sm:self-auto px-3 py-1 rounded-full bg-black/55 border border-white/10 text-[10px] font-mono font-bold uppercase tracking-[0.12em] text-white">
-        {{ t('Admin') }}
-      </span>
+      <div class="flex items-center gap-2 self-start sm:self-auto">
+        <button
+          v-if="isAdmin"
+          type="button"
+          :disabled="isFetchingData"
+          class="inline-flex min-h-[32px] items-center gap-2 rounded-full border border-white/20 bg-white/[0.06] px-3.5 text-[10px] font-mono font-bold uppercase tracking-[0.12em] text-white transition hover:bg-white/[0.12] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+          @click="triggerFetch"
+        >
+          <svg class="h-3.5 w-3.5" :class="isFetchingData ? 'animate-spin' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+            <path d="M21 3v6h-6" />
+          </svg>
+          {{ isFetchingData ? t('Fetching...') : t('Fetch Now') }}
+        </button>
+        <span class="px-3 py-1 rounded-full bg-black/55 border border-white/10 text-[10px] font-mono font-bold uppercase tracking-[0.12em] text-white">
+          {{ t('Admin') }}
+        </span>
+      </div>
+    </div>
+
+    <div
+      v-if="fetchMessage || fetchError"
+      class="rounded-2xl border px-4 py-2.5 font-mono text-[11px]"
+      :class="fetchError ? 'border-rose-300/20 bg-rose-500/10 text-rose-200' : 'border-emerald-400/20 bg-emerald-500/10 text-emerald-300'"
+    >
+      {{ fetchError || fetchMessage }}
     </div>
 
     <!-- Access denied -->

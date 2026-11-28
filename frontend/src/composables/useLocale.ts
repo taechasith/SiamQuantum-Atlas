@@ -481,6 +481,11 @@ const th: Record<string, string> = {
   Username: 'ชื่อผู้ใช้',
   'e.g. phim_thira': 'เช่น phim_thira',
   'Sign up free': 'สมัครใช้งานฟรี',
+  'Fetch Now': 'ดึงข้อมูลเลย',
+  'Fetching...': 'กำลังดึงข้อมูล...',
+  Fetched: 'ดึงข้อมูลใหม่',
+  'new sources': 'แหล่งข้อมูล',
+  'Failed to fetch new data': 'ดึงข้อมูลใหม่ไม่สำเร็จ',
   'Don’t have an account? Sign up free': 'ยังไม่มีบัญชี? สมัครใช้งานฟรี',
   'Sign in to access your corpus and AI quality workspace.':
     'เข้าสู่ระบบเพื่อดูภาพรวมคลังและคุณภาพ AI ของคุณ',
