@@ -8,12 +8,13 @@ import AdminPage from '@/pages/AdminPage.vue'
 const AtlasPage = () => import('@/pages/AtlasPage.vue')
 const AboutPage = () => import('@/pages/AboutPage.vue')
 const DesignSystemPage = () => import('@/pages/DesignSystemPage.vue')
+const LoginPage = () => import('@/pages/LoginPage.vue')
 
 export const router = createRouter({
   history: createWebHistory(),
   routes: [
-    { path: '/', redirect: '/atlas' },
-    { path: '/home', redirect: '/atlas' },
+    { path: '/', redirect: '/database' },
+    { path: '/home', redirect: '/database' },
     { path: '/dashboard', name: 'dashboard', component: AnalyticsPage },
     { path: '/about', name: 'about', component: AboutPage },
     { path: '/ci', name: 'ci', component: DesignSystemPage },
@@ -23,21 +24,31 @@ export const router = createRouter({
     { path: '/analytics', redirect: '/dashboard' },
     { path: '/database', name: 'database', component: DatabasePage },
     { path: '/submit-data', name: 'submit-data', component: SubmitPage },
-    { path: '/profile', name: 'profile', component: ProfilePage },
+    { path: '/login', name: 'login', component: LoginPage },
+    { path: '/profile', name: 'profile', component: ProfilePage, meta: { requiresAuth: true } },
     { path: '/admin', name: 'admin', component: AdminPage, meta: { requiresAdmin: true } },
-    { path: '/:pathMatch(.*)*', redirect: '/atlas' },
+    { path: '/:pathMatch(.*)*', redirect: '/database' },
   ],
 })
 
 router.beforeEach(async (to) => {
-  if (!to.meta.requiresAdmin) return true
+  if (!to.meta.requiresAuth && !to.meta.requiresAdmin && to.path !== '/login') return true
+
+  let user: unknown = null
+  let role: string | undefined
   try {
     const res = await fetch('/api/auth/me')
-    if (!res.ok) return { path: '/atlas' }
-    const json = await res.json()
-    const role = json?.data?.profile?.role ?? json?.data?.user?.role
-    return role === 'admin' ? true : { path: '/atlas' }
+    if (res.ok) {
+      const json = await res.json()
+      user = json?.data?.user ?? null
+      role = json?.data?.profile?.role ?? json?.data?.user?.role
+    }
   } catch {
-    return { path: '/atlas' }
+    user = null
   }
+
+  if (to.path === '/login') return user ? { path: '/dashboard' } : true
+  if (!user) return { path: '/login', query: { redirect: to.fullPath } }
+  if (to.meta.requiresAdmin) return role === 'admin' ? true : { path: '/database' }
+  return true
 })

@@ -5,7 +5,7 @@ import { useAuthUserQuery, useLocalLogoutMutation, useMySubmissionsQuery, type M
 import AuthMenu from '@/components/auth/AuthMenu.vue'
 import AppTooltip from '@/components/ui/AppTooltip.vue'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { t } from '@/composables/useLocale'
+import { lang, toggleLang, t } from '@/composables/useLocale'
 
 const queryClient = useQueryClient()
 const { data: authUser, refetch: refetchAuthUser } = useAuthUserQuery()
@@ -334,7 +334,38 @@ function timeAgo(value?: string): string {
       <button @click="saveSuccess = false" class="text-white/60 hover:text-white cursor-pointer">✕</button>
     </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1.55fr)_minmax(300px,0.85fr)] gap-4 xl:gap-5 items-start lg:flex-1 lg:min-h-0 lg:items-stretch">
+    <!-- Not signed in: never expose profile data, prompt login instead -->
+    <section
+      v-if="authUser === null"
+      class="rounded-[28px] p-8 sm:p-10 text-white flex flex-1 flex-col items-center justify-center gap-4 text-center min-h-[320px] lg:min-h-0"
+      style="background: #0a3a4f;"
+    >
+      <div class="flex h-16 w-16 items-center justify-center rounded-full bg-white/10">
+        <svg class="h-7 w-7 text-white/80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="10" width="16" height="11" rx="2" />
+          <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+        </svg>
+      </div>
+      <h2 class="text-xl sm:text-2xl font-black tracking-tight m-0">{{ t('Sign in to view your profile') }}</h2>
+      <p class="max-w-sm text-sm leading-6 text-white/60 m-0">{{ t('Your submissions, workspace, and recent ingestions are private to your account.') }}</p>
+      <div class="mt-1 flex items-center gap-2">
+        <AuthMenu variant="profile" auto-open />
+        <button
+          type="button"
+          @click="toggleLang"
+          class="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-white/25 px-4 text-[10px] font-mono font-bold uppercase tracking-[0.12em] text-white/80 transition hover:bg-white/10 hover:text-white cursor-pointer"
+          :aria-label="t('Switch language')"
+        >
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18" />
+          </svg>
+          <span>{{ lang === 'th' ? 'TH' : 'EN' }}</span>
+        </button>
+      </div>
+    </section>
+
+    <div v-if="authUser" class="grid grid-cols-1 lg:grid-cols-[minmax(0,1.55fr)_minmax(300px,0.85fr)] gap-4 xl:gap-5 items-start lg:flex-1 lg:min-h-0 lg:items-stretch">
       <!-- ── LEFT: identity + tabs ─────────────────────────────────────── -->
       <section
         class="rounded-[28px] p-4 sm:p-5 xl:p-6 space-y-3 text-white lg:h-full lg:min-h-0 lg:overflow-hidden"
@@ -381,22 +412,39 @@ function timeAgo(value?: string): string {
             </p>
           </div>
 
-          <AppTooltip v-if="authUser" :content="t('Sign Out')" side="top">
-            <button
-              type="button"
-              @click="handleLogout"
-              :disabled="isLoggingOut"
-              class="self-start inline-flex items-center gap-2 rounded-full border border-white/25 bg-transparent px-3 py-1.5 sm:px-3.5 sm:py-2 text-[10px] font-mono font-bold uppercase tracking-[0.12em] text-white/80 transition hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer flex-shrink-0"
-              :aria-label="t('Sign Out')"
-            >
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                <polyline points="16 17 21 12 16 7" />
-                <line x1="21" y1="12" x2="9" y2="12" />
-              </svg>
-              <span class="hidden sm:inline">{{ isLoggingOut ? t('Signing out...') : t('Sign Out') }}</span>
-            </button>
-          </AppTooltip>
+          <div class="flex items-center gap-2 self-start">
+            <AppTooltip :content="t('Switch language')" side="top">
+              <button
+                type="button"
+                @click="toggleLang"
+                class="inline-flex items-center gap-2 rounded-full border border-white/25 bg-transparent px-3 py-1.5 sm:px-3.5 sm:py-2 text-[10px] font-mono font-bold uppercase tracking-[0.12em] text-white/80 transition hover:bg-white/10 hover:text-white cursor-pointer flex-shrink-0"
+                :aria-label="t('Switch language')"
+              >
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18" />
+                </svg>
+                <span>{{ lang === 'th' ? 'TH' : 'EN' }}</span>
+              </button>
+            </AppTooltip>
+
+            <AppTooltip v-if="authUser" :content="t('Sign Out')" side="top">
+              <button
+                type="button"
+                @click="handleLogout"
+                :disabled="isLoggingOut"
+                class="inline-flex items-center gap-2 rounded-full border border-white/25 bg-transparent px-3 py-1.5 sm:px-3.5 sm:py-2 text-[10px] font-mono font-bold uppercase tracking-[0.12em] text-white/80 transition hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer flex-shrink-0"
+                :aria-label="t('Sign Out')"
+              >
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                  <polyline points="16 17 21 12 16 7" />
+                  <line x1="21" y1="12" x2="9" y2="12" />
+                </svg>
+                <span class="hidden sm:inline">{{ isLoggingOut ? t('Signing out...') : t('Sign Out') }}</span>
+              </button>
+            </AppTooltip>
+          </div>
         </header>
 
         <!-- Tabs -->

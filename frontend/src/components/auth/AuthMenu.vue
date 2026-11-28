@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useQueryClient } from '@tanstack/vue-query'
 import {
   useAuthUserQuery,
@@ -9,9 +9,13 @@ import {
 } from '@/api/queries'
 import { t } from '@/composables/useLocale'
 
-withDefaults(defineProps<{ variant?: 'default' | 'profile' | 'cta' }>(), {
+const props = withDefaults(defineProps<{ variant?: 'default' | 'profile' | 'cta'; autoOpen?: boolean; hideTrigger?: boolean }>(), {
   variant: 'default',
+  autoOpen: false,
+  hideTrigger: false,
 })
+
+const emit = defineEmits<{ (e: 'close'): void }>()
 
 const queryClient = useQueryClient()
 const { data: user, refetch } = useAuthUserQuery()
@@ -27,9 +31,17 @@ const mode = ref<'login' | 'register'>('login')
 const loginEmail = ref(storedEmail)
 const rememberEmail = ref(Boolean(storedEmail))
 const loginPassword = ref('')
+const confirmPassword = ref('')
+const fullName = ref('')
+const username = ref('')
 const loginError = ref('')
 const isLoggingIn = ref(false)
 const showPassword = ref(false)
+const showConfirmPassword = ref(false)
+
+onMounted(() => {
+  if (props.autoOpen) showLoginModal.value = true
+})
 
 const displayName = computed(
   () => user.value?.display_name || user.value?.email?.split('@')[0] || 'Researcher'
@@ -37,6 +49,10 @@ const displayName = computed(
 
 async function handleLogin() {
   if (!loginEmail.value) return
+  if (loginPassword.value !== confirmPassword.value) {
+    loginError.value = t('Passwords do not match')
+    return
+  }
   isLoggingIn.value = true
   loginError.value = ''
   try {
@@ -44,6 +60,8 @@ async function handleLogin() {
       await registerMutation.mutateAsync({
         email: loginEmail.value,
         password: loginPassword.value,
+        display_name: fullName.value.trim(),
+        username: username.value.trim(),
       })
     } else {
       await loginMutation.mutateAsync({
@@ -62,10 +80,20 @@ async function handleLogin() {
   }
 }
 
+function handleForgotPassword() {
+  loginError.value = t('Password reset is not available yet.')
+}
+
+function closeModal() {
+  showLoginModal.value = false
+  emit('close')
+}
+
 function openAuth() {
   mode.value = 'login'
   loginError.value = ''
   showPassword.value = false
+  showConfirmPassword.value = false
   showLoginModal.value = true
 }
 
@@ -74,7 +102,11 @@ function switchMode() {
   loginError.value = ''
   loginEmail.value = ''
   loginPassword.value = ''
+  confirmPassword.value = ''
+  fullName.value = ''
+  username.value = ''
   showPassword.value = false
+  showConfirmPassword.value = false
 }
 
 async function handleLogout() {
@@ -85,7 +117,7 @@ async function handleLogout() {
 </script>
 
 <template>
-  <div class="flex items-center gap-2">
+  <div class="flex items-center gap-2" :class="hideTrigger ? 'hidden' : ''">
     <template v-if="user">
       <span class="hidden max-w-[160px] truncate text-[10px] font-mono text-white/55 sm:inline">
         {{ t('Welcome ') }}<span class="font-bold text-white">{{ displayName }}</span>
@@ -135,7 +167,7 @@ async function handleLogout() {
       <div
         v-if="showLoginModal"
         class="fixed inset-0 z-[3000] flex items-center justify-center bg-[#080f1b]/85 backdrop-blur-xl"
-        @click.self="showLoginModal = false"
+        @click.self="closeModal"
       >
         <div
           role="dialog"
@@ -147,7 +179,7 @@ async function handleLogout() {
             type="button"
             :aria-label="t('Close')"
             class="absolute right-4 top-4 z-30 flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-500 transition hover:bg-slate-200 hover:text-slate-900"
-            @click="showLoginModal = false"
+            @click="closeModal"
           >
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
               <path d="M6 6l12 12M18 6 6 18" />
@@ -182,8 +214,8 @@ async function handleLogout() {
             </div>
           </div>
 
-          <div class="flex h-full flex-col justify-center overflow-y-auto p-6 sm:p-9 lg:p-10 xl:p-12">
-            <div class="mx-auto w-full max-w-[360px]">
+          <div class="flex h-full flex-col overflow-y-auto p-6 sm:p-9 lg:p-10 xl:p-12">
+            <div class="mx-auto my-auto w-full max-w-[360px]">
               <img
                 src="/SQAlogo.png"
                 alt="SiamQuantum Atlas"
@@ -194,10 +226,10 @@ async function handleLogout() {
               />
 
               <h2 id="login-modal-title" class="m-0 text-3xl font-black tracking-tight text-[#080f1b] sm:text-4xl">
-                {{ mode === 'register' ? t('Create your SiamQuantum account') : t('Welcome back') }}
+                {{ mode === 'register' ? t('Sign up') : t('Sign In') }}
               </h2>
               <p class="mt-2 text-sm leading-6 text-slate-500">
-                {{ mode === 'register' ? t('Start managing your corpus and research workspace.') : t('Access your corpus and research workspace.') }}
+                {{ mode === 'register' ? t('Free signup and workspace setup in under 2 minutes.') : t('Sign in to access your corpus and AI quality workspace.') }}
               </p>
 
               <div v-if="loginError" class="mt-5 rounded-xl bg-rose-50 px-4 py-3 text-xs leading-5 text-rose-600">
@@ -205,6 +237,33 @@ async function handleLogout() {
               </div>
 
               <form @submit.prevent="handleLogin" class="mt-8 space-y-5">
+                <template v-if="mode === 'register'">
+                  <div>
+                    <label for="login-fullname" class="mb-2 block text-xs font-bold text-slate-700">{{ t('Full name') }}</label>
+                    <input
+                      id="login-fullname"
+                      v-model="fullName"
+                      type="text"
+                      name="name"
+                      autocomplete="name"
+                      class="h-12 w-full rounded-xl bg-slate-100 px-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:ring-2 focus:ring-[#ff4c2b]/30"
+                      :placeholder="t('e.g. Kamol Theeraphat')"
+                    />
+                  </div>
+                  <div>
+                    <label for="login-username" class="mb-2 block text-xs font-bold text-slate-700">{{ t('Username') }}</label>
+                    <input
+                      id="login-username"
+                      v-model="username"
+                      type="text"
+                      name="username"
+                      autocomplete="username"
+                      class="h-12 w-full rounded-xl bg-slate-100 px-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:ring-2 focus:ring-[#ff4c2b]/30"
+                      :placeholder="t('e.g. phim_thira')"
+                    />
+                  </div>
+                </template>
+
                 <div>
                   <label for="login-email" class="mb-2 block text-xs font-bold text-slate-700">{{ t('Email') }}</label>
                   <input
@@ -215,7 +274,7 @@ async function handleLogout() {
                     autocomplete="email"
                     required
                     class="h-12 w-full rounded-xl bg-slate-100 px-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:ring-2 focus:ring-[#ff4c2b]/30"
-                    placeholder="name@organization.com"
+                    placeholder="you@company.com"
                   />
                 </div>
                 <div>
@@ -249,25 +308,64 @@ async function handleLogout() {
                     </button>
                   </div>
                 </div>
+                <div>
+                  <label for="login-confirm-password" class="mb-2 block text-xs font-bold text-slate-700">{{ t('Confirm password') }}</label>
+                  <div class="relative">
+                    <input
+                      id="login-confirm-password"
+                      v-model="confirmPassword"
+                      :type="showConfirmPassword ? 'text' : 'password'"
+                      name="confirm-password"
+                      autocomplete="new-password"
+                      required
+                      class="h-12 w-full rounded-xl bg-slate-100 px-4 pr-11 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:ring-2 focus:ring-[#ff4c2b]/30"
+                      :placeholder="t('Re-enter your password')"
+                    />
+                    <button
+                      type="button"
+                      class="absolute right-3 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-200 hover:text-slate-700"
+                      :aria-label="showConfirmPassword ? t('Hide password') : t('Show password')"
+                      @click="showConfirmPassword = !showConfirmPassword"
+                    >
+                      <svg v-if="!showConfirmPassword" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z" />
+                        <circle cx="12" cy="12" r="2.5" />
+                      </svg>
+                      <svg v-else class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m3 3 18 18" />
+                        <path d="M10.6 6.2A10.8 10.8 0 0 1 12 6c6.5 0 10 6 10 6a17 17 0 0 1-3.1 3.8" />
+                        <path d="M6.2 6.7A17.4 17.4 0 0 0 2 12s3.5 6 10 6a10.7 10.7 0 0 0 4.4-.9" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
 
-                <div class="flex items-center gap-3">
+                <div class="flex items-center justify-between gap-3">
                   <label class="flex cursor-pointer items-center gap-2 text-xs text-slate-500">
                     <input
                       v-model="rememberEmail"
                       type="checkbox"
                       class="h-4 w-4 rounded border-slate-300 accent-[#ff4c2b] [color-scheme:light]"
                     />
-                    {{ t('Remember email') }}
+                    {{ t('Remember me') }}
                   </label>
+                  <button
+                    v-if="mode === 'login'"
+                    type="button"
+                    class="text-xs font-semibold text-[#ff4c2b] transition hover:text-[#e84324]"
+                    @click="handleForgotPassword"
+                  >
+                    {{ t('Forgot password?') }}
+                  </button>
                 </div>
 
                 <button
                   type="submit"
                   :disabled="isLoggingIn"
-                  class="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#ff4c2b] px-5 text-sm font-bold text-white transition hover:bg-[#e84324] disabled:cursor-not-allowed disabled:opacity-50 active:scale-[.99]"
+                  class="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#080f1b] px-5 text-sm font-bold text-white transition hover:bg-[#101a2c] disabled:cursor-not-allowed disabled:opacity-50 active:scale-[.99]"
                 >
                   <span v-if="isLoggingIn" class="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                  <span>{{ isLoggingIn ? t('Signing in...') : mode === 'register' ? t('Create account') : t('Sign In') }}</span>
+                  <span>{{ isLoggingIn ? t('Signing in...') : mode === 'register' ? t('Sign up free') : t('Sign In') }}</span>
                   <svg v-if="!isLoggingIn" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M5 12h14" />
                     <path d="m13 6 6 6-6 6" />
@@ -280,7 +378,7 @@ async function handleLogout() {
                     class="flex h-12 w-full items-center justify-center rounded-full bg-transparent text-sm font-bold text-[#ff4c2b] transition hover:bg-transparent hover:text-[#e84324] active:bg-transparent"
                     @click="switchMode"
                   >
-                    {{ mode === 'register' ? t('Sign In') : t('Sign up') }}
+                    {{ mode === 'register' ? t('Already have an account? Sign in') : t('Don’t have an account? Sign up free') }}
                   </button>
                 </div>
               </form>

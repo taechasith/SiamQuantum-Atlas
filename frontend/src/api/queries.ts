@@ -335,7 +335,12 @@ export function useLocalLoginMutation() {
 
 export function useLocalRegisterMutation() {
   return useMutation({
-    mutationFn: async (payload: { email: string; password: string }) => {
+    mutationFn: async (payload: {
+      email: string
+      password: string
+      display_name?: string
+      username?: string
+    }) => {
       const res = await fetch('/api/auth/local/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
