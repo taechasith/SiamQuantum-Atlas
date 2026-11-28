@@ -1,0 +1,22 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "siamquantum-ingest",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-15",
+  "compatibility_flags": ["nodejs_compat"],
+  "triggers": {
+    "crons": ["0 */2 * * *"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "qatlas_db",
+      "database_id": "8dac1c14-08d5-401e-a1bf-f603c650cbb2"
+    }
+  ],
+  "vars": {
+    "GDELT_BASE_URL": "https://api.gdeltproject.org/api/v2/doc/doc",
+    "OPENCODE_BASE_URL": "https://opencode.ai/inference/openai/v1",
+    "OPENCODE_MODEL": "deepseek-v4.1-flash"
+  }
+}

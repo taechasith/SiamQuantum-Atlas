@@ -53,3 +53,10 @@ build/
 .mypy_cache/
 .ruff_cache/
 .pytest_cache/
+
+# ingest worker
+worker/node_modules/
+worker/.wrangler/
+
+# worker build artifacts
+worker/dist/
