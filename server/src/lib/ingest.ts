@@ -4,11 +4,15 @@ import { nowIso } from './http'
 export interface IngestOptions {
   youtubeApiKey?: string
   gdeltBaseUrl?: string
+  opencodeApiKey?: string
+  opencodeBaseUrl?: string
+  opencodeModel?: string
 }
 
 export interface IngestResult {
   inserted: number
   skipped: number
+  filtered: number
   youtube: number
   gdelt: number
   errors: string[]
@@ -20,6 +24,9 @@ const LOOKBACK_MS = 2 * 24 * 60 * 60 * 1000
 const YOUTUBE_QUERIES = ['quantum Thailand', 'ควอนตัม', 'quantum computing Thailand']
 const YOUTUBE_BASE = 'https://www.googleapis.com/youtube/v3'
 const GDELT_DEFAULT = 'https://api.gdeltproject.org/api/v2/doc/doc'
+const OPENCODE_BASE_DEFAULT = 'https://opencode.ai/inference/openai/v1'
+const OPENCODE_MODEL_DEFAULT = 'deepseek-v4.1-flash'
+const AI_BATCH_SIZE = 12
 
 interface SourceRow {
   platform: string
@@ -35,30 +42,154 @@ interface SourceRow {
   source_meta: string | null
 }
 
+interface Classification {
+  quantum: number
+  thai: number
+  domain: string | null
+  confidence: number | null
+}
+
 async function fetchJson(url: string): Promise<any> {
-  const res = await fetch(url, { headers: { accept: 'application/json' } })
-  if (!res.ok) throw new Error(`HTTP ${res.status} from ${new URL(url).host}`)
+  const res = await fetch(url, {
+    headers: { accept: 'application/json' },
+    signal: AbortSignal.timeout(25_000),
+  })
   const text = await res.text()
+  if (!res.ok) throw new Error(`HTTP ${res.status} from ${new URL(url).host}`)
   try {
     return JSON.parse(text)
   } catch {
-    throw new Error('Upstream returned a non-JSON response')
+    const hint = text.trim().slice(0, 120)
+    throw new Error(hint ? `Non-JSON response: ${hint}` : 'Empty response from upstream')
   }
 }
 
-async function insertSource(sql: SqlClient, row: SourceRow): Promise<boolean> {
+function extractJsonArray(content: string): unknown[] | null {
+  const match = content.match(/\[[\s\S]*\]/)
+  if (!match) return null
+  try {
+    const parsed = JSON.parse(match[0])
+    return Array.isArray(parsed) ? parsed : null
+  } catch {
+    return null
+  }
+}
+
+async function classifyBatch(
+  rows: SourceRow[],
+  offset: number,
+  options: IngestOptions
+): Promise<Map<number, Classification>> {
+  const map = new Map<number, Classification>()
+  const baseUrl = (options.opencodeBaseUrl ?? OPENCODE_BASE_DEFAULT).replace(/\/+$/, '')
+  const model = options.opencodeModel ?? OPENCODE_MODEL_DEFAULT
+
+  const items = rows.map((row, index) => ({
+    i: offset + index,
+    title: row.title ?? '',
+    source: row.channel_title ?? row.platform,
+    text: (row.raw_text ?? '').slice(0, 300),
+  }))
+
+  const response = await fetch(`${baseUrl}/chat/completions`, {
+    method: 'POST',
+    headers: {
+      authorization: `Bearer ${options.opencodeApiKey}`,
+      'content-type': 'application/json',
+    },
+    signal: AbortSignal.timeout(45_000),
+    body: JSON.stringify({
+      model,
+      temperature: 0,
+      messages: [
+        {
+          role: 'system',
+          content:
+            'You classify items for a Thai quantum-technology research corpus. For each item decide: ' +
+            'quantum = 1 if the content is about quantum technology, quantum science, quantum computing, quantum sensing, quantum communications, quantum materials or quantum policy/education, else 0. ' +
+            'thai = 1 if the content relates to Thailand, Thai organizations/institutions, Thai language, or the Thai quantum ecosystem, else 0. ' +
+            'domain = one of "Quantum Computing", "Quantum Sensing", "Quantum Communications", "Quantum Information", "Quantum Hardware & Materials", "Quantum Education & Policy", "Other". ' +
+            'confidence = 0 to 1. Respond ONLY with a JSON array like [{"i":0,"quantum":1,"thai":1,"domain":"Quantum Computing","confidence":0.9}]. No markdown, no explanation.',
+        },
+        { role: 'user', content: JSON.stringify(items) },
+      ],
+    }),
+  })
+
+  const text = await response.text()
+  if (!response.ok) throw new Error(`HTTP ${response.status} from ${new URL(baseUrl).host}`)
+
+  let content = ''
+  try {
+    const payload = JSON.parse(text)
+    content = payload?.choices?.[0]?.message?.content ?? ''
+  } catch {
+    throw new Error('AI gateway returned a non-JSON response')
+  }
+
+  const parsed = extractJsonArray(content)
+  if (!parsed) throw new Error('AI response did not contain a JSON array')
+
+  for (const entry of parsed) {
+    if (!entry || typeof entry !== 'object') continue
+    const item = entry as Record<string, unknown>
+    const index = Number(item.i)
+    if (!Number.isFinite(index)) continue
+    const domain = typeof item.domain === 'string' ? item.domain : null
+    map.set(index, {
+      quantum: item.quantum === 0 || item.quantum === false ? 0 : 1,
+      thai: item.thai === 0 || item.thai === false ? 0 : 1,
+      domain,
+      confidence: Number.isFinite(Number(item.confidence)) ? Number(item.confidence) : null,
+    })
+  }
+
+  return map
+}
+
+async function classifyRows(
+  rows: SourceRow[],
+  options: IngestOptions,
+  errors: string[]
+): Promise<Map<number, Classification>> {
+  const map = new Map<number, Classification>()
+  if (!options.opencodeApiKey) {
+    errors.push('ai: OPENCODE_API_KEY is not configured, relevance filter skipped')
+    return map
+  }
+  for (let offset = 0; offset < rows.length; offset += AI_BATCH_SIZE) {
+    const batch = rows.slice(offset, offset + AI_BATCH_SIZE)
+    try {
+      const result = await classifyBatch(batch, offset, options)
+      for (const [key, value] of result) map.set(key, value)
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'unknown error'
+      errors.push(`ai: batch ${offset / AI_BATCH_SIZE + 1} failed (${message})`)
+    }
+  }
+  return map
+}
+
+async function insertSource(sql: SqlClient, row: SourceRow, classification?: Classification): Promise<boolean> {
   const fetchedAt = nowIso()
+  const quantum = classification?.quantum ?? 1
+  const thai = classification?.thai ?? 1
+  const rejected = classification && (quantum === 0 || thai === 0)
   const inserted = await sql<{ id: number }[]>`
     INSERT INTO sources (
       platform, url, title, raw_text, published_year, fetched_at,
       view_count, like_count, comment_count,
-      is_quantum_tech, is_thailand_related,
+      is_quantum_tech, is_thailand_related, quantum_domain,
+      relevance_confidence, relevance_checked_at, rejection_reason,
       channel_id, channel_title, source_meta
     )
     VALUES (
       ${row.platform}, ${row.url}, ${row.title}, ${row.raw_text}, ${row.published_year}, ${fetchedAt},
       ${row.view_count}, ${row.like_count}, ${row.comment_count},
-      1, 1, ${row.channel_id}, ${row.channel_title}, ${row.source_meta}
+      ${quantum}, ${thai}, ${classification?.domain ?? null},
+      ${classification?.confidence ?? null}, ${classification ? fetchedAt : null},
+      ${rejected ? 'ai_relevance_filter' : null},
+      ${row.channel_id}, ${row.channel_title}, ${row.source_meta}
     )
     ON CONFLICT(url) DO NOTHING
     RETURNING id
@@ -66,9 +197,8 @@ async function insertSource(sql: SqlClient, row: SourceRow): Promise<boolean> {
   return inserted.length > 0
 }
 
-async function ingestYoutube(sql: SqlClient, apiKey: string, errors: string[]): Promise<{ inserted: number; skipped: number }> {
-  let inserted = 0
-  let skipped = 0
+async function ingestYoutube(sql: SqlClient, apiKey: string, errors: string[]): Promise<SourceRow[]> {
+  const rows: SourceRow[] = []
   const publishedAfter = new Date(Date.now() - LOOKBACK_MS).toISOString()
 
   for (const query of YOUTUBE_QUERIES) {
@@ -101,7 +231,7 @@ async function ingestYoutube(sql: SqlClient, apiKey: string, errors: string[]): 
         const snippet = item.snippet ?? {}
         const stats = item.statistics ?? {}
         if (!item.id) continue
-        const row: SourceRow = {
+        rows.push({
           platform: 'youtube',
           url: `https://www.youtube.com/watch?v=${item.id}`,
           title: snippet.title ?? null,
@@ -113,34 +243,31 @@ async function ingestYoutube(sql: SqlClient, apiKey: string, errors: string[]): 
           channel_id: snippet.channelId ?? null,
           channel_title: snippet.channelTitle ?? null,
           source_meta: JSON.stringify({ query, ingest: 'manual' }),
-        }
-        if (await insertSource(sql, row)) inserted += 1
-        else skipped += 1
+        })
       }
     } catch (error) {
       errors.push(`youtube: ${error instanceof Error ? error.message : 'unknown error'}`)
     }
   }
 
-  return { inserted, skipped }
+  return rows
 }
 
-async function ingestGdelt(sql: SqlClient, baseUrl: string, errors: string[]): Promise<{ inserted: number; skipped: number }> {
-  let inserted = 0
-  let skipped = 0
+async function ingestGdelt(baseUrl: string, errors: string[]): Promise<SourceRow[]> {
+  const rows: SourceRow[] = []
   try {
     const params = new URLSearchParams({
       query: 'quantum sourcecountry:TH',
       mode: 'ArtList',
-      maxrecords: '50',
+      maxrecords: '100',
       format: 'json',
-      timespan: '2days',
+      timespan: '7days',
     })
     const payload = await fetchJson(`${baseUrl}?${params.toString()}`)
     for (const article of payload.articles ?? []) {
       if (!article?.url) continue
       const year = Number.parseInt(String(article.seendate ?? '').slice(0, 4), 10)
-      const row: SourceRow = {
+      rows.push({
         platform: 'gdelt',
         url: String(article.url),
         title: article.title ?? null,
@@ -152,14 +279,12 @@ async function ingestGdelt(sql: SqlClient, baseUrl: string, errors: string[]): P
         channel_id: null,
         channel_title: article.domain ?? null,
         source_meta: JSON.stringify({ ingest: 'manual' }),
-      }
-      if (await insertSource(sql, row)) inserted += 1
-      else skipped += 1
+      })
     }
   } catch (error) {
     errors.push(`gdelt: ${error instanceof Error ? error.message : 'unknown error'}`)
   }
-  return { inserted, skipped }
+  return rows
 }
 
 export async function manualIngest(sql: SqlClient, options: IngestOptions = {}): Promise<IngestResult> {
@@ -178,25 +303,43 @@ export async function manualIngest(sql: SqlClient, options: IngestOptions = {}):
   }
 
   const errors: string[] = []
+  const youtubeRows = options.youtubeApiKey
+    ? await ingestYoutube(sql, options.youtubeApiKey, errors)
+    : []
+  if (!options.youtubeApiKey) errors.push('youtube: YOUTUBE_API_KEY is not configured')
+
+  const gdeltRows = await ingestGdelt(
+    options.gdeltBaseUrl ?? GDELT_DEFAULT,
+    errors
+  )
+
+  const candidates = [...youtubeRows, ...gdeltRows]
+  const classifications = await classifyRows(candidates, options, errors)
+
+  let inserted = 0
+  let skipped = 0
+  let filtered = 0
   let youtube = 0
   let gdelt = 0
-  let skipped = 0
 
-  if (options.youtubeApiKey) {
-    const result = await ingestYoutube(sql, options.youtubeApiKey, errors)
-    youtube = result.inserted
-    skipped += result.skipped
-  } else {
-    errors.push('youtube: YOUTUBE_API_KEY is not configured')
+  for (let index = 0; index < candidates.length; index += 1) {
+    const row = candidates[index]!
+    const classification = classifications.get(index)
+    if (classification && (classification.quantum === 0 || classification.thai === 0)) {
+      filtered += 1
+    }
+    if (await insertSource(sql, row, classification)) {
+      inserted += 1
+      if (row.platform === 'youtube') youtube += 1
+      else if (row.platform === 'gdelt') gdelt += 1
+    } else {
+      skipped += 1
+    }
   }
-
-  const result = await ingestGdelt(sql, options.gdeltBaseUrl ?? GDELT_DEFAULT, errors)
-  gdelt = result.inserted
-  skipped += result.skipped
 
   const finished = nowIso()
   const duration = (Date.now() - startedAt) / 1000
-  const status = errors.length && !youtube && !gdelt ? 'failed' : 'success'
+  const status = errors.length && !inserted ? 'failed' : 'success'
   await sql`
     INSERT INTO pipeline_runs (flow_name, task_name, status, started_at, finished_at, duration_s, error_text)
     VALUES ('ingest', 'manual', ${status}, ${started}, ${finished}, ${duration}, ${errors.length ? errors.join('; ') : null})
@@ -211,8 +354,9 @@ export async function manualIngest(sql: SqlClient, options: IngestOptions = {}):
   `
 
   return {
-    inserted: youtube + gdelt,
+    inserted,
     skipped,
+    filtered,
     youtube,
     gdelt,
     errors,

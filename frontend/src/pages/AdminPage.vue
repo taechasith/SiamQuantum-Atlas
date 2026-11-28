@@ -98,7 +98,14 @@ async function triggerFetch() {
       throw new Error(json?.error?.message || t('Failed to fetch new data'))
     }
     const data = json.data ?? {}
-    fetchMessage.value = `${t('Fetched')} ${data.inserted ?? 0} ${t('new sources')} · YouTube ${data.youtube ?? 0} · GDELT ${data.gdelt ?? 0}`
+    const inserted = data.inserted ?? 0
+    const errors: string[] = Array.isArray(data.errors) ? data.errors : []
+    const summary = `${t('Fetched')} ${inserted} ${t('new sources')} · YouTube ${data.youtube ?? 0} · GDELT ${data.gdelt ?? 0} · ${t('AI filtered')} ${data.filtered ?? 0}`
+    if (!inserted && errors.length) {
+      fetchError.value = `${summary} · ${errors.join(' · ')}`
+    } else {
+      fetchMessage.value = errors.length ? `${summary} · ${errors[0]}` : summary
+    }
   } catch (err: any) {
     fetchError.value = err?.message || t('Failed to fetch new data')
   } finally {

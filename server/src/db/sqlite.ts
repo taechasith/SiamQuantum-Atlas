@@ -28,17 +28,11 @@ function hasColumn(db: Database, table: string, column: string): boolean {
 }
 
 export function ensureSqliteSchema(db: Database): void {
-  const hasSources = db
-    .query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'sources'")
-    .get()
-
-  if (!hasSources) {
-    const schema = readFileSync(
-      join(import.meta.dir, '..', '..', 'migrations', 'd1', '0001_schema.sql'),
-      'utf8'
-    )
-    db.exec(schema)
-  }
+  const schema = readFileSync(
+    join(import.meta.dir, '..', '..', 'migrations', 'd1', '0001_schema.sql'),
+    'utf8'
+  )
+  db.exec(schema)
 
   const columns: Array<[string, string, string]> = [
     ['local_users', 'organization', 'TEXT'],

@@ -43,6 +43,9 @@ systemRoutes.post('/pipeline/ingest', async (c) => {
     const result = await manualIngest(sql, {
       youtubeApiKey: c.env?.YOUTUBE_API_KEY ?? process.env.YOUTUBE_API_KEY,
       gdeltBaseUrl: c.env?.GDELT_BASE_URL ?? process.env.GDELT_BASE_URL,
+      opencodeApiKey: c.env?.OPENCODE_API_KEY ?? process.env.OPENCODE_API_KEY,
+      opencodeBaseUrl: c.env?.OPENCODE_BASE_URL ?? process.env.OPENCODE_BASE_URL,
+      opencodeModel: c.env?.OPENCODE_MODEL ?? process.env.OPENCODE_MODEL,
     })
     return ok(c, result)
   } catch (error) {
