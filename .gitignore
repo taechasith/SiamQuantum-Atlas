@@ -60,4 +60,4 @@ worker/.wrangler/
 
 # worker build artifacts
 worker/dist/
-,server/data/
+server/data/
