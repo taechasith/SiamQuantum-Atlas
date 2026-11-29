@@ -1,3 +1,4 @@
+import { app } from '../../server/src/app'
 import { createSql } from '../../server/src/db/client'
 import { manualIngest, type IngestResult } from '../../server/src/lib/ingest'
 
@@ -14,18 +15,28 @@ interface D1Database {
   prepare(query: string): D1Statement
 }
 
-interface Env {
+interface AssetsFetcher {
+  fetch(request: Request): Promise<Response>
+}
+
+interface ExecutionContextLike {
+  waitUntil(promise: Promise<unknown>): void
+  passThroughOnException?(): void
+}
+
+export interface Env {
   DB: D1Database
+  ASSETS: AssetsFetcher
+  STORAGE?: unknown
   YOUTUBE_API_KEY?: string
   OPENCODE_API_KEY?: string
   GDELT_BASE_URL?: string
   OPENCODE_BASE_URL?: string
   OPENCODE_MODEL?: string
   INGEST_SECRET?: string
-}
-
-interface ExecutionContextLike {
-  waitUntil(promise: Promise<unknown>): void
+  GOOGLE_CLIENT_ID?: string
+  SESSION_COOKIE_SECURE?: string
+  NODE_ENV?: string
 }
 
 function json(body: unknown, status = 200): Response {
@@ -56,24 +67,13 @@ async function runIngest(env: Env, taskName: 'manual' | 'cron'): Promise<IngestR
 }
 
 export default {
-  async scheduled(_controller: unknown, env: Env, ctx: ExecutionContextLike): Promise<void> {
-    ctx.waitUntil(
-      runIngest(env, 'cron')
-        .then((result) => {
-          console.log('ingest:cron', JSON.stringify(result))
-        })
-        .catch((error) => {
-          console.error('ingest:cron:failed', error instanceof Error ? error.message : error)
-        })
-    )
-  },
-
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx: ExecutionContextLike): Promise<Response> {
     const url = new URL(request.url)
-    if (url.pathname === '/health') {
-      return json({ ok: true, service: 'siamquantum-ingest' })
+    if (url.pathname.startsWith('/api') || url.pathname === '/healthz') {
+      return app.fetch(request, env as never, ctx as never)
     }
-    if (url.pathname === '/run' && request.method === 'POST') {
+
+    if (url.pathname === '/__ingest/run' && request.method === 'POST') {
       const auth = request.headers.get('authorization') ?? ''
       if (!env.INGEST_SECRET || auth !== `Bearer ${env.INGEST_SECRET}`) {
         return json({ ok: false, error: 'unauthorized' }, 401)
@@ -86,6 +86,23 @@ export default {
         return json({ ok: false, error: message }, 500)
       }
     }
-    return json({ ok: false, error: 'not_found' }, 404)
+
+    const asset = await env.ASSETS.fetch(request)
+    if (asset.status !== 404) return asset
+
+    const indexUrl = new URL('/index.html', url)
+    return env.ASSETS.fetch(new Request(indexUrl, request))
+  },
+
+  async scheduled(_controller: unknown, env: Env, ctx: ExecutionContextLike): Promise<void> {
+    ctx.waitUntil(
+      runIngest(env, 'cron')
+        .then((result) => {
+          console.log('ingest:cron', JSON.stringify(result))
+        })
+        .catch((error) => {
+          console.error('ingest:cron:failed', error instanceof Error ? error.message : error)
+        })
+    )
   },
 }

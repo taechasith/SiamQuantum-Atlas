@@ -4,6 +4,11 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-11-15",
   "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "../frontend/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "none"
+  },
   "triggers": {
     "crons": ["0 */2 * * *"]
   },
@@ -14,7 +19,14 @@
       "database_id": "8dac1c14-08d5-401e-a1bf-f603c650cbb2"
     }
   ],
+  "r2_buckets": [
+    {
+      "binding": "STORAGE",
+      "bucket_name": "qatlas-storage"
+    }
+  ],
   "vars": {
+    "SESSION_COOKIE_SECURE": "true",
     "GDELT_BASE_URL": "https://api.gdeltproject.org/api/v2/doc/doc",
     "OPENCODE_BASE_URL": "https://opencode.ai/inference/openai/v1",
     "OPENCODE_MODEL": "deepseek-v4.1-flash"
