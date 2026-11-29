@@ -9,12 +9,14 @@ async function fetchData<T>(url: string, errorMessage: string): Promise<T> {
 }
 
 async function fetchSnapshot<T>(snapshotUrl: string, apiUrl: string, errorMessage: string): Promise<T> {
-  const res = await fetch(snapshotUrl)
-  if (res.ok) {
+  try {
+    return await fetchData<T>(apiUrl, errorMessage)
+  } catch {
+    const res = await fetch(snapshotUrl)
+    if (!res.ok) throw new Error(errorMessage)
     const json = await res.json()
     return json.data as T
   }
-  return fetchData<T>(apiUrl, errorMessage)
 }
 
 function hasActiveFilters(filters?: Ref<AnalyticsFilters | undefined>): boolean {

@@ -344,7 +344,19 @@ async function ingestGoogleNews(errors: string[]): Promise<SourceRow[]> {
   for (const query of NEWS_QUERIES) {
     try {
       const url = `${NEWS_BASE}?q=${encodeURIComponent(query)}&hl=th&gl=TH&ceid=TH:th`
-      const xml = await fetchText(url)
+      let xml = ''
+      let newsError: unknown
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        try {
+          xml = await fetchText(url)
+          newsError = undefined
+          break
+        } catch (error) {
+          newsError = error
+          if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 3000))
+        }
+      }
+      if (newsError) throw newsError
       const items = (xml.match(/<item>[\s\S]*?<\/item>/g) ?? []).slice(0, 30)
       for (const item of items) {
         const link = extractTag(item, 'link')
