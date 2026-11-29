@@ -21,8 +21,14 @@ export interface IngestResult {
 }
 
 const COOLDOWN_MS = 5 * 60 * 1000
-const LOOKBACK_MS = 2 * 24 * 60 * 60 * 1000
-const YOUTUBE_QUERIES = ['quantum Thailand', 'ควอนตัม', 'quantum computing Thailand']
+const LOOKBACK_MS = 7 * 24 * 60 * 60 * 1000
+const YOUTUBE_QUERIES = [
+  'quantum Thailand',
+  'ควอนตัม',
+  'quantum computing Thailand',
+  'quantum computer',
+  'เทคโนโลยีควอนตัม',
+]
 const YOUTUBE_BASE = 'https://www.googleapis.com/youtube/v3'
 const GDELT_DEFAULT = 'https://api.gdeltproject.org/api/v2/doc/doc'
 const OPENCODE_BASE_DEFAULT = 'https://opencode.ai/inference/openai/v1'
@@ -254,6 +260,21 @@ async function ingestYoutube(sql: SqlClient, apiKey: string, errors: string[]): 
   return rows
 }
 
+async function fetchGdeltWithRetry(url: string): Promise<any> {
+  let lastError: unknown
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      return await fetchJson(url)
+    } catch (error) {
+      lastError = error
+      const message = error instanceof Error ? error.message : ''
+      if (!message.includes('HTTP 429') || attempt === 2) throw error
+      await new Promise((resolve) => setTimeout(resolve, 5000 * (attempt + 1)))
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error('GDELT request failed')
+}
+
 async function ingestGdelt(baseUrl: string, errors: string[]): Promise<SourceRow[]> {
   const rows: SourceRow[] = []
   try {
@@ -264,7 +285,7 @@ async function ingestGdelt(baseUrl: string, errors: string[]): Promise<SourceRow
       format: 'json',
       timespan: '7days',
     })
-    const payload = await fetchJson(`${baseUrl}?${params.toString()}`)
+    const payload = await fetchGdeltWithRetry(`${baseUrl}?${params.toString()}`)
     for (const article of payload.articles ?? []) {
       if (!article?.url) continue
       const year = Number.parseInt(String(article.seendate ?? '').slice(0, 4), 10)
