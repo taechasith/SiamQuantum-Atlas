@@ -27,6 +27,7 @@
   ],
   "vars": {
     "SESSION_COOKIE_SECURE": "true",
+    "GOOGLE_CLIENT_ID": "729936251958-c2blqovrthd3715ff9fiono0fq09jv1p.apps.googleusercontent.com",
     "GDELT_BASE_URL": "https://api.gdeltproject.org/api/v2/doc/doc",
     "OPENCODE_BASE_URL": "https://opencode.ai/inference/openai/v1",
     "OPENCODE_MODEL": "deepseek-v4.1-flash"
