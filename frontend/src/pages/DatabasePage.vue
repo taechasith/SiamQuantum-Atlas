@@ -183,7 +183,7 @@ function formatCount(value?: number): string {
 <template>
   <div class="space-y-6 select-none w-full max-w-[1920px] mx-auto">
     <!-- Header Controls: sticky while scrolling the corpus -->
-    <div class="relative z-30 -mx-[calc(1.25rem+5px)] md:sticky md:-top-5 -mt-5 bg-[#080f1b]/92 px-[calc(1.25rem+5px)] pb-0 pt-5 backdrop-blur-xl md:-top-7 md:-mx-[calc(1.75rem+5px)] md:-mt-7 md:px-[calc(1.75rem+5px)] md:pb-7 md:pt-7 lg:-ml-[calc(3rem+5px)] lg:pl-[calc(3rem+5px)]">
+    <div class="relative z-30 -mx-0 md:sticky md:-top-5 -mt-5 bg-[#080f1b]/92 px-4 pb-0 pt-5 backdrop-blur-xl md:-top-7 md:-mx-[calc(1.75rem+5px)] md:-mt-7 md:px-[calc(1.75rem+5px)] md:pb-7 md:pt-7 lg:-ml-[calc(3rem+5px)] lg:pl-[calc(3rem+5px)]">
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
       <div class="flex items-start gap-2.5">
         <h1 class="min-w-0 text-2xl sm:text-[36px] font-black text-white tracking-tight leading-tight m-0 uppercase">{{ t('Quantum Corpus Database') }}</h1>
@@ -416,7 +416,7 @@ function formatCount(value?: number): string {
               :href="item.url"
               target="_blank"
               rel="noopener noreferrer"
-              class="group flex flex-col overflow-hidden rounded-[20px] bg-[#0a3a4f] no-underline transition duration-300 hover:-translate-y-0.5 hover:bg-[#0e4a63]"
+              class="group flex flex-col overflow-hidden bg-[#0a3a4f] no-underline transition duration-300 hover:-translate-y-0.5 hover:bg-[#0e4a63]"
             >
               <div class="relative aspect-video overflow-hidden">
                 <img

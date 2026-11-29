@@ -383,10 +383,12 @@ const dockOffsetStyle = computed(() => ({
             route.path === '/atlas' || route.path === '/map' || route.path === '/network'
               ? 'p-0 overflow-hidden'
               : route.path === '/dashboard'
-                ? 'overflow-y-auto p-5 pb-24 md:p-7 md:pb-24 lg:pb-7 lg:pl-12'
-                : route.path === '/profile'
-                  ? 'overflow-y-auto p-5 pb-24 md:p-7 md:pb-24 lg:overflow-hidden lg:pb-7 lg:pl-12'
-                  : 'overflow-y-auto p-5 pb-24 md:p-7 md:pb-24 lg:pb-7 lg:pl-12'
+                ? 'overflow-y-auto px-4 pt-5 pb-24 md:p-7 md:pb-24 lg:pb-7 lg:pl-12'
+                : route.path === '/database'
+                  ? 'overflow-y-auto px-0 pt-5 pb-24 md:p-7 md:pb-24 lg:pb-7 lg:pl-12'
+                  : route.path === '/profile'
+                    ? 'overflow-y-auto px-4 pt-5 pb-24 md:p-7 md:pb-24 lg:overflow-hidden lg:pb-7 lg:pl-12'
+                    : 'overflow-y-auto px-4 pt-5 pb-24 md:p-7 md:pb-24 lg:pb-7 lg:pl-12'
           ]"
         >
           <router-view />
