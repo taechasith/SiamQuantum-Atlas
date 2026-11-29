@@ -14,8 +14,10 @@ export interface IngestResult {
   inserted: number
   skipped: number
   filtered: number
+  fetched: number
   youtube: number
   gdelt: number
+  web: number
   errors: string[]
   last_ingest_at: string
 }
@@ -29,6 +31,8 @@ const YOUTUBE_QUERIES = [
   'quantum computer',
   'เทคโนโลยีควอนตัม',
 ]
+const NEWS_QUERIES = ['ควอนตัม', 'quantum Thailand', 'quantum computing']
+const NEWS_BASE = 'https://news.google.com/rss/search'
 const YOUTUBE_BASE = 'https://www.googleapis.com/youtube/v3'
 const GDELT_DEFAULT = 'https://api.gdeltproject.org/api/v2/doc/doc'
 const OPENCODE_BASE_DEFAULT = 'https://opencode.ai/inference/openai/v1'
@@ -69,6 +73,31 @@ async function fetchJson(url: string): Promise<any> {
     const hint = text.trim().slice(0, 120)
     throw new Error(hint ? `Non-JSON response: ${hint}` : 'Empty response from upstream')
   }
+}
+
+async function fetchText(url: string): Promise<string> {
+  const res = await fetch(url, {
+    headers: { accept: 'application/rss+xml, application/xml, text/xml' },
+    signal: AbortSignal.timeout(20_000),
+  })
+  if (!res.ok) throw new Error(`HTTP ${res.status} from ${new URL(url).host}`)
+  return res.text()
+}
+
+function decodeEntities(value: string): string {
+  return value
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&nbsp;/g, ' ')
+}
+
+function extractTag(block: string, tag: string): string | null {
+  const match = block.match(new RegExp(`<${tag}(?:\\s[^>]*)?>([\\s\\S]*?)</${tag}>`, 'i'))
+  return match && match[1] ? decodeEntities(match[1]).trim() : null
 }
 
 function extractJsonArray(content: string): unknown[] | null {
@@ -309,6 +338,45 @@ async function ingestGdelt(baseUrl: string, errors: string[]): Promise<SourceRow
   return rows
 }
 
+async function ingestGoogleNews(errors: string[]): Promise<SourceRow[]> {
+  const rows: SourceRow[] = []
+  const seen = new Set<string>()
+  for (const query of NEWS_QUERIES) {
+    try {
+      const url = `${NEWS_BASE}?q=${encodeURIComponent(query)}&hl=th&gl=TH&ceid=TH:th`
+      const xml = await fetchText(url)
+      const items = (xml.match(/<item>[\s\S]*?<\/item>/g) ?? []).slice(0, 30)
+      for (const item of items) {
+        const link = extractTag(item, 'link')
+        if (!link || seen.has(link)) continue
+        seen.add(link)
+        const title = extractTag(item, 'title')
+        const source = extractTag(item, 'source')
+        const published = new Date(extractTag(item, 'pubDate') ?? '')
+        rows.push({
+          platform: 'web',
+          url: link,
+          title: title ?? null,
+          raw_text: source ?? null,
+          published_year: Number.isNaN(published.getTime())
+            ? new Date().getFullYear()
+            : published.getFullYear(),
+          view_count: null,
+          like_count: null,
+          comment_count: null,
+          channel_id: null,
+          channel_title: source ?? 'Google News',
+          source_meta: JSON.stringify({ query, ingest: 'manual', via: 'google-news' }),
+        })
+      }
+      await new Promise((resolve) => setTimeout(resolve, 1000))
+    } catch (error) {
+      errors.push(`news: ${error instanceof Error ? error.message : 'unknown error'}`)
+    }
+  }
+  return rows
+}
+
 export async function manualIngest(sql: SqlClient, options: IngestOptions = {}): Promise<IngestResult> {
   const startedAt = Date.now()
   const started = nowIso()
@@ -337,8 +405,9 @@ export async function manualIngest(sql: SqlClient, options: IngestOptions = {}):
     options.gdeltBaseUrl ?? GDELT_DEFAULT,
     errors
   )
+  const newsRows = await ingestGoogleNews(errors)
 
-  const candidates = [...youtubeRows, ...gdeltRows]
+  const candidates = [...youtubeRows, ...gdeltRows, ...newsRows]
   const classifications = await classifyRows(candidates, options, errors)
 
   let inserted = 0
@@ -346,6 +415,7 @@ export async function manualIngest(sql: SqlClient, options: IngestOptions = {}):
   let filtered = 0
   let youtube = 0
   let gdelt = 0
+  let web = 0
 
   for (let index = 0; index < candidates.length; index += 1) {
     const row = candidates[index]!
@@ -357,6 +427,7 @@ export async function manualIngest(sql: SqlClient, options: IngestOptions = {}):
       inserted += 1
       if (row.platform === 'youtube') youtube += 1
       else if (row.platform === 'gdelt') gdelt += 1
+      else web += 1
     } else {
       skipped += 1
     }
@@ -384,8 +455,10 @@ export async function manualIngest(sql: SqlClient, options: IngestOptions = {}):
     inserted,
     skipped,
     filtered,
+    fetched: candidates.length,
     youtube,
     gdelt,
+    web,
     errors,
     last_ingest_at: finished,
   }

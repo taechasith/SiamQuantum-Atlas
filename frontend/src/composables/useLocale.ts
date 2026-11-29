@@ -486,6 +486,8 @@ const th: Record<string, string> = {
   Fetched: 'ดึงข้อมูลใหม่',
   'new sources': 'แหล่งข้อมูล',
   'AI filtered': 'AI กรองออก',
+  found: 'พบทั้งหมด',
+  duplicates: 'ซ้ำ',
   'or continue with email': 'หรือดำเนินการต่อด้วยอีเมล',
   'Google sign-in failed': 'เข้าสู่ระบบด้วย Google ไม่สำเร็จ',
   'Failed to fetch new data': 'ดึงข้อมูลใหม่ไม่สำเร็จ',

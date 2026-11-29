@@ -100,7 +100,7 @@ async function triggerFetch() {
     const data = json.data ?? {}
     const inserted = data.inserted ?? 0
     const errors: string[] = Array.isArray(data.errors) ? data.errors : []
-    const summary = `${t('Fetched')} ${inserted} ${t('new sources')} · YouTube ${data.youtube ?? 0} · GDELT ${data.gdelt ?? 0} · ${t('AI filtered')} ${data.filtered ?? 0}`
+    const summary = `${t('Fetched')} ${inserted} ${t('new sources')} · ${t('found')} ${data.fetched ?? 0} · YouTube ${data.youtube ?? 0} · GDELT ${data.gdelt ?? 0} · Web ${data.web ?? 0} · ${t('duplicates')} ${data.skipped ?? 0} · ${t('AI filtered')} ${data.filtered ?? 0}`
     if (!inserted && errors.length) {
       fetchError.value = `${summary} · ${errors.join(' · ')}`
     } else {
