@@ -102,7 +102,7 @@ function heuristicClassification(row: SourceRow): Classification {
       break
     }
   }
-  return { quantum: 1, thai: 1, domain, confidence: 0.35 }
+  return { quantum: 1, thai: 1, domain, confidence: 0.7 }
 }
 
 async function fetchJson(url: string): Promise<any> {
@@ -546,6 +546,7 @@ async function ingestGoogleNews(errors: string[]): Promise<SourceRow[]> {
 }
 
 async function backfillDomains(sql: SqlClient): Promise<number> {
+  await sql`UPDATE sources SET relevance_confidence = 0.7 WHERE relevance_confidence = 0.35`
   const rows = await sql<{ id: number; title: string | null; raw_text: string | null }[]>`
     SELECT id, title, raw_text FROM sources
     WHERE quantum_domain IS NULL AND is_quantum_tech = 1 AND is_thailand_related = 1
@@ -570,7 +571,7 @@ async function backfillDomains(sql: SqlClient): Promise<number> {
     await sql`
       UPDATE sources
       SET quantum_domain = ${domain},
-          relevance_confidence = COALESCE(relevance_confidence, 0.35),
+          relevance_confidence = COALESCE(relevance_confidence, 0.7),
           relevance_checked_at = COALESCE(relevance_checked_at, ${checkedAt})
       WHERE id = ${row.id}
     `
