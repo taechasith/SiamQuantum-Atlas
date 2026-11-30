@@ -31,8 +31,15 @@ const YOUTUBE_QUERIES = [
   'quantum computer',
   'เทคโนโลยีควอนตัม',
 ]
-const NEWS_QUERIES = ['ควอนตัม', 'quantum Thailand', 'quantum computing']
+const NEWS_QUERIES = ['ควอนตัม']
 const NEWS_BASE = 'https://news.google.com/rss/search'
+const RSS_FEEDS: Array<[string, string]> = [
+  ['Techsauce', 'https://techsauce.co/feed'],
+  ['Blognone', 'https://www.blognone.com/atom.xml'],
+  ['Beartai', 'https://www.beartai.com/feed/'],
+  ['Matichon', 'https://www.matichon.co.th/feed'],
+]
+const QUANTUM_KEYWORDS = /(quantum|ควอนตัม|qubit|คิวบิต|post-quantum)/i
 const YOUTUBE_BASE = 'https://www.googleapis.com/youtube/v3'
 const GDELT_DEFAULT = 'https://api.gdeltproject.org/api/v2/doc/doc'
 const OPENCODE_BASE_DEFAULT = 'https://opencode.ai/inference/openai/v1'
@@ -132,6 +139,20 @@ function decodeEntities(value: string): string {
 function extractTag(block: string, tag: string): string | null {
   const match = block.match(new RegExp(`<${tag}(?:\\s[^>]*)?>([\\s\\S]*?)</${tag}>`, 'i'))
   return match && match[1] ? decodeEntities(match[1]).trim() : null
+}
+
+function extractLink(block: string): string | null {
+  const text = extractTag(block, 'link')
+  if (text) return text
+  const href = block.match(/<link[^>]*href="([^"]+)"/i)
+  return href ? decodeEntities(href[1]!).trim() : null
+}
+
+function stripHtml(value: string): string {
+  return value
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
 }
 
 function extractJsonArray(content: string): unknown[] | null {
@@ -384,6 +405,50 @@ async function ingestGdelt(baseUrl: string, errors: string[]): Promise<SourceRow
   return rows
 }
 
+async function ingestRssFeeds(errors: string[]): Promise<SourceRow[]> {
+  const rows: SourceRow[] = []
+  const seen = new Set<string>()
+  for (const [name, feedUrl] of RSS_FEEDS) {
+    try {
+      const xml = await fetchText(feedUrl)
+      const blocks = xml.match(/<(?:item|entry)>[\s\S]*?<\/(?:item|entry)>/g) ?? []
+      for (const block of blocks.slice(0, 50)) {
+        const title = extractTag(block, 'title')
+        const link = extractLink(block)
+        if (!title || !link || seen.has(link)) continue
+        const description = stripHtml(
+          extractTag(block, 'description') ?? extractTag(block, 'summary') ?? ''
+        )
+        if (!QUANTUM_KEYWORDS.test(`${title} ${description}`)) continue
+        seen.add(link)
+        const dateStr =
+          extractTag(block, 'pubDate') ??
+          extractTag(block, 'published') ??
+          extractTag(block, 'updated')
+        const published = new Date(dateStr ?? '')
+        rows.push({
+          platform: 'web',
+          url: link,
+          title,
+          raw_text: description.slice(0, 500) || null,
+          published_year: Number.isNaN(published.getTime())
+            ? new Date().getFullYear()
+            : published.getFullYear(),
+          view_count: null,
+          like_count: null,
+          comment_count: null,
+          channel_id: null,
+          channel_title: name,
+          source_meta: JSON.stringify({ ingest: 'manual', via: 'rss' }),
+        })
+      }
+    } catch (error) {
+      errors.push(`rss ${name}: ${error instanceof Error ? error.message : 'unknown error'}`)
+    }
+  }
+  return rows
+}
+
 async function ingestGoogleNews(errors: string[]): Promise<SourceRow[]> {
   const rows: SourceRow[] = []
   const seen = new Set<string>()
@@ -498,8 +563,9 @@ export async function manualIngest(sql: SqlClient, options: IngestOptions = {}):
     errors
   )
   const newsRows = await ingestGoogleNews(errors)
+  const feedRows = await ingestRssFeeds(errors)
 
-  const candidates = [...youtubeRows, ...gdeltRows, ...newsRows]
+  const candidates = [...youtubeRows, ...gdeltRows, ...newsRows, ...feedRows]
   const classifications = await classifyRows(candidates, options, errors)
 
   let inserted = 0
