@@ -27,8 +27,6 @@ const LOOKBACK_MS = 7 * 24 * 60 * 60 * 1000
 const YOUTUBE_QUERIES = [
   'quantum Thailand',
   'ควอนตัม',
-  'quantum computing Thailand',
-  'quantum computer',
   'เทคโนโลยีควอนตัม',
 ]
 const RSS_FEEDS: Array<[string, string]> = [
@@ -41,8 +39,7 @@ const BING_BASE = 'https://www.bing.com/news/search'
 const BING_QUERIES = ['ควอนตัม', 'quantum Thailand']
 const QUANTUM_KEYWORDS = /(quantum|ควอนตัม|qubit|คิวบิต|post-quantum)/i
 const YOUTUBE_BASE = 'https://www.googleapis.com/youtube/v3'
-const GDELT_DEFAULT = 'https://api.gdeltproject.org/api/v2/doc/doc'
-const OPENCODE_BASE_DEFAULT = 'https://opencode.ai/inference/openai/v1'
+const OPENCODE_BASE_DEFAULT = 'https://opencode.ai/inference/go/openai/v1'
 const OPENCODE_MODEL_DEFAULT = 'deepseek-v4.1-flash'
 const AI_BATCH_SIZE = 20
 
@@ -107,7 +104,10 @@ async function fetchJson(url: string): Promise<any> {
     signal: AbortSignal.timeout(25_000),
   })
   const text = await res.text()
-  if (!res.ok) throw new Error(`HTTP ${res.status} from ${new URL(url).host}`)
+  if (!res.ok) {
+    const hint = text.trim().slice(0, 200)
+    throw new Error(`HTTP ${res.status} from ${new URL(url).host}${hint ? `: ${hint}` : ''}`)
+  }
   try {
     return JSON.parse(text)
   } catch {
@@ -182,6 +182,7 @@ function extractJsonArray(content: string): unknown[] | null {
 async function classifyBatch(
   rows: SourceRow[],
   offset: number,
+  sessionId: string,
   options: IngestOptions
 ): Promise<Map<number, Classification>> {
   const map = new Map<number, Classification>()
@@ -200,6 +201,8 @@ async function classifyBatch(
     headers: {
       authorization: `Bearer ${options.opencodeApiKey}`,
       'content-type': 'application/json',
+      'user-agent': 'siamquantum-atlas/1.0',
+      'x-opencode-session': sessionId,
     },
     signal: AbortSignal.timeout(45_000),
     body: JSON.stringify({
@@ -221,7 +224,10 @@ async function classifyBatch(
   })
 
   const text = await response.text()
-  if (!response.ok) throw new Error(`HTTP ${response.status} from ${new URL(baseUrl).host}`)
+  if (!response.ok) {
+    const hint = text.trim().slice(0, 160)
+    throw new Error(`HTTP ${response.status} from ${new URL(baseUrl).host}${hint ? `: ${hint}` : ''}`)
+  }
 
   let content = ''
   try {
@@ -263,10 +269,11 @@ async function classifyRows(
     rows.forEach((row, index) => map.set(index, heuristicClassification(row)))
     return map
   }
+  const sessionId = `siamquantum-atlas-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
   for (let offset = 0; offset < rows.length; offset += AI_BATCH_SIZE) {
     const batch = rows.slice(offset, offset + AI_BATCH_SIZE)
     try {
-      const result = await classifyBatch(batch, offset, options)
+      const result = await classifyBatch(batch, offset, sessionId, options)
       for (const [key, value] of result) map.set(key, value)
     } catch (error) {
       const message = error instanceof Error ? error.message : 'unknown error'
@@ -314,6 +321,21 @@ async function insertSource(sql: SqlClient, row: SourceRow, classification?: Cla
   return inserted.length > 0
 }
 
+async function fetchYoutubeJson(url: string): Promise<any> {
+  let lastError: unknown
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      return await fetchJson(url)
+    } catch (error) {
+      lastError = error
+      const message = error instanceof Error ? error.message : ''
+      if (!message.includes('HTTP 429') || /per day/i.test(message)) throw error
+      await new Promise((resolve) => setTimeout(resolve, 3000 * (attempt + 1)))
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error('YouTube request failed')
+}
+
 async function ingestYoutube(sql: SqlClient, apiKey: string, errors: string[]): Promise<SourceRow[]> {
   const rows: SourceRow[] = []
   const publishedAfter = new Date(Date.now() - LOOKBACK_MS).toISOString()
@@ -331,91 +353,45 @@ async function ingestYoutube(sql: SqlClient, apiKey: string, errors: string[]): 
         q: query,
         key: apiKey,
       })
-      const search = await fetchJson(`${YOUTUBE_BASE}/search?${params.toString()}`)
+      const search = await fetchYoutubeJson(`${YOUTUBE_BASE}/search?${params.toString()}`)
       const ids: string[] = (search.items ?? [])
         .map((item: any) => item?.id?.videoId)
         .filter((id: unknown): id is string => typeof id === 'string')
-      if (!ids.length) continue
-
-      const detailsParams = new URLSearchParams({
-        part: 'snippet,statistics',
-        id: ids.join(','),
-        key: apiKey,
-      })
-      const details = await fetchJson(`${YOUTUBE_BASE}/videos?${detailsParams.toString()}`)
-
-      for (const item of details.items ?? []) {
-        const snippet = item.snippet ?? {}
-        const stats = item.statistics ?? {}
-        if (!item.id) continue
-        rows.push({
-          platform: 'youtube',
-          url: `https://www.youtube.com/watch?v=${item.id}`,
-          title: snippet.title ?? null,
-          raw_text: snippet.description ?? null,
-          published_year: new Date(snippet.publishedAt ?? Date.now()).getFullYear(),
-          view_count: Number(stats.viewCount ?? 0) || null,
-          like_count: Number(stats.likeCount ?? 0) || null,
-          comment_count: Number(stats.commentCount ?? 0) || null,
-          channel_id: snippet.channelId ?? null,
-          channel_title: snippet.channelTitle ?? null,
-          source_meta: JSON.stringify({ query, ingest: 'manual' }),
+      if (ids.length) {
+        const detailsParams = new URLSearchParams({
+          part: 'snippet,statistics',
+          id: ids.join(','),
+          key: apiKey,
         })
+        const details = await fetchJson(`${YOUTUBE_BASE}/videos?${detailsParams.toString()}`)
+
+        for (const item of details.items ?? []) {
+          const snippet = item.snippet ?? {}
+          const stats = item.statistics ?? {}
+          if (!item.id) continue
+          rows.push({
+            platform: 'youtube',
+            url: `https://www.youtube.com/watch?v=${item.id}`,
+            title: snippet.title ?? null,
+            raw_text: snippet.description ?? null,
+            published_year: new Date(snippet.publishedAt ?? Date.now()).getFullYear(),
+            view_count: Number(stats.viewCount ?? 0) || null,
+            like_count: Number(stats.likeCount ?? 0) || null,
+            comment_count: Number(stats.commentCount ?? 0) || null,
+            channel_id: snippet.channelId ?? null,
+            channel_title: snippet.channelTitle ?? null,
+            source_meta: JSON.stringify({ query, ingest: 'manual' }),
+          })
+        }
       }
     } catch (error) {
-      errors.push(`youtube: ${error instanceof Error ? error.message : 'unknown error'}`)
+      const message = error instanceof Error ? error.message : 'unknown error'
+      errors.push(`youtube: ${message}`)
+      if (/per day/i.test(message)) break
     }
+    await new Promise((resolve) => setTimeout(resolve, 800))
   }
 
-  return rows
-}
-
-async function fetchGdeltWithRetry(url: string): Promise<any> {
-  let lastError: unknown
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    try {
-      return await fetchJson(url)
-    } catch (error) {
-      lastError = error
-      const message = error instanceof Error ? error.message : ''
-      if (!message.includes('HTTP 429') || attempt === 2) throw error
-      await new Promise((resolve) => setTimeout(resolve, 5000 * (attempt + 1)))
-    }
-  }
-  throw lastError instanceof Error ? lastError : new Error('GDELT request failed')
-}
-
-async function ingestGdelt(baseUrl: string, errors: string[]): Promise<SourceRow[]> {
-  const rows: SourceRow[] = []
-  try {
-    const params = new URLSearchParams({
-      query: 'quantum sourcecountry:TH',
-      mode: 'ArtList',
-      maxrecords: '100',
-      format: 'json',
-      timespan: '7days',
-    })
-    const payload = await fetchGdeltWithRetry(`${baseUrl}?${params.toString()}`)
-    for (const article of payload.articles ?? []) {
-      if (!article?.url) continue
-      const year = Number.parseInt(String(article.seendate ?? '').slice(0, 4), 10)
-      rows.push({
-        platform: 'gdelt',
-        url: String(article.url),
-        title: article.title ?? null,
-        raw_text: [article.domain, article.language].filter(Boolean).join(' · ') || null,
-        published_year: Number.isFinite(year) ? year : new Date().getFullYear(),
-        view_count: null,
-        like_count: null,
-        comment_count: null,
-        channel_id: null,
-        channel_title: article.domain ?? null,
-        source_meta: JSON.stringify({ ingest: 'manual' }),
-      })
-    }
-  } catch (error) {
-    errors.push(`gdelt: ${error instanceof Error ? error.message : 'unknown error'}`)
-  }
   return rows
 }
 
@@ -563,15 +539,11 @@ export async function manualIngest(sql: SqlClient, options: IngestOptions = {}):
     : []
   if (!options.youtubeApiKey) errors.push('youtube: YOUTUBE_API_KEY is not configured')
 
-  const gdeltRows = await ingestGdelt(
-    options.gdeltBaseUrl ?? GDELT_DEFAULT,
-    errors
-  )
   const bingRows = await ingestBingNews(errors)
   const feedRows = await ingestRssFeeds(errors)
 
   const uniqueByUrl = new Map<string, SourceRow>()
-  for (const row of [...youtubeRows, ...gdeltRows, ...bingRows, ...feedRows]) {
+  for (const row of [...youtubeRows, ...bingRows, ...feedRows]) {
     if (!uniqueByUrl.has(row.url)) uniqueByUrl.set(row.url, row)
   }
 
