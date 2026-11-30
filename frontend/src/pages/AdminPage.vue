@@ -104,7 +104,7 @@ async function triggerFetch() {
     if (!inserted && errors.length) {
       fetchError.value = `${summary} · ${errors.join(' · ')}`
     } else {
-      const errorHint = errors.slice(0, 3).join(' · ')
+      const errorHint = errors.join(' · ')
       fetchMessage.value = errorHint ? `${summary} · ${errorHint}` : summary
     }
   } catch (err: any) {
