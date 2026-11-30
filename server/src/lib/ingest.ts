@@ -36,9 +36,13 @@ const NEWS_BASE = 'https://news.google.com/rss/search'
 const RSS_FEEDS: Array<[string, string]> = [
   ['Techsauce', 'https://techsauce.co/feed'],
   ['Blognone', 'https://www.blognone.com/atom.xml'],
-  ['Beartai', 'https://www.beartai.com/feed/'],
   ['Matichon', 'https://www.matichon.co.th/feed'],
+  ['Thairath', 'https://www.thairath.co.th/rss/news'],
+  ['Prachachat', 'https://www.prachachat.net/feed'],
+  ['BrandInside', 'https://brandinside.asia/feed/'],
 ]
+const BING_BASE = 'https://www.bing.com/news/search'
+const BING_QUERIES = ['ควอนตัม', 'quantum Thailand']
 const QUANTUM_KEYWORDS = /(quantum|ควอนตัม|qubit|คิวบิต|post-quantum)/i
 const YOUTUBE_BASE = 'https://www.googleapis.com/youtube/v3'
 const GDELT_DEFAULT = 'https://api.gdeltproject.org/api/v2/doc/doc'
@@ -449,6 +453,46 @@ async function ingestRssFeeds(errors: string[]): Promise<SourceRow[]> {
   return rows
 }
 
+async function ingestBingNews(errors: string[]): Promise<SourceRow[]> {
+  const rows: SourceRow[] = []
+  const seen = new Set<string>()
+  for (const query of BING_QUERIES) {
+    try {
+      const url = `${BING_BASE}?q=${encodeURIComponent(query)}&format=rss`
+      const xml = await fetchText(url)
+      const blocks = xml.match(/<item>[\s\S]*?<\/item>/g) ?? []
+      for (const block of blocks.slice(0, 30)) {
+        const title = extractTag(block, 'title')
+        const link = extractTag(block, 'link')
+        if (!title || !link || seen.has(link)) continue
+        const description = stripHtml(extractTag(block, 'description') ?? '')
+        if (!QUANTUM_KEYWORDS.test(`${title} ${description}`)) continue
+        seen.add(link)
+        const published = new Date(extractTag(block, 'pubDate') ?? '')
+        rows.push({
+          platform: 'web',
+          url: link,
+          title,
+          raw_text: description.slice(0, 500) || null,
+          published_year: Number.isNaN(published.getTime())
+            ? new Date().getFullYear()
+            : published.getFullYear(),
+          view_count: null,
+          like_count: null,
+          comment_count: null,
+          channel_id: null,
+          channel_title: extractTag(block, 'source') ?? 'Bing News',
+          source_meta: JSON.stringify({ query, ingest: 'manual', via: 'bing-news' }),
+        })
+      }
+      await new Promise((resolve) => setTimeout(resolve, 1000))
+    } catch (error) {
+      errors.push(`bing: ${error instanceof Error ? error.message : 'unknown error'}`)
+    }
+  }
+  return rows
+}
+
 async function ingestGoogleNews(errors: string[]): Promise<SourceRow[]> {
   const rows: SourceRow[] = []
   const seen = new Set<string>()
@@ -563,9 +607,10 @@ export async function manualIngest(sql: SqlClient, options: IngestOptions = {}):
     errors
   )
   const newsRows = await ingestGoogleNews(errors)
+  const bingRows = await ingestBingNews(errors)
   const feedRows = await ingestRssFeeds(errors)
 
-  const candidates = [...youtubeRows, ...gdeltRows, ...newsRows, ...feedRows]
+  const candidates = [...youtubeRows, ...gdeltRows, ...newsRows, ...bingRows, ...feedRows]
   const classifications = await classifyRows(candidates, options, errors)
 
   let inserted = 0
