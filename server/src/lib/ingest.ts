@@ -48,7 +48,7 @@ const YOUTUBE_BASE = 'https://www.googleapis.com/youtube/v3'
 const GDELT_DEFAULT = 'https://api.gdeltproject.org/api/v2/doc/doc'
 const OPENCODE_BASE_DEFAULT = 'https://opencode.ai/inference/openai/v1'
 const OPENCODE_MODEL_DEFAULT = 'deepseek-v4.1-flash'
-const AI_BATCH_SIZE = 12
+const AI_BATCH_SIZE = 20
 
 interface SourceRow {
   platform: string
@@ -262,6 +262,7 @@ async function classifyRows(
     } catch (error) {
       const message = error instanceof Error ? error.message : 'unknown error'
       errors.push(`ai: batch ${offset / AI_BATCH_SIZE + 1} failed (${message})`)
+      if (/Insufficient balance|HTTP 40[12]|FreeUsageLimit/i.test(message)) break
     }
   }
   for (let index = 0; index < rows.length; index += 1) {
@@ -316,7 +317,7 @@ async function ingestYoutube(sql: SqlClient, apiKey: string, errors: string[]): 
         order: 'date',
         regionCode: 'TH',
         relevanceLanguage: 'th',
-        maxResults: '15',
+        maxResults: '25',
         publishedAfter,
         q: query,
         key: apiKey,
@@ -610,11 +611,28 @@ export async function manualIngest(sql: SqlClient, options: IngestOptions = {}):
   const bingRows = await ingestBingNews(errors)
   const feedRows = await ingestRssFeeds(errors)
 
-  const candidates = [...youtubeRows, ...gdeltRows, ...newsRows, ...bingRows, ...feedRows]
+  const uniqueByUrl = new Map<string, SourceRow>()
+  for (const row of [...youtubeRows, ...gdeltRows, ...newsRows, ...bingRows, ...feedRows]) {
+    if (!uniqueByUrl.has(row.url)) uniqueByUrl.set(row.url, row)
+  }
+
+  const allUrls = [...uniqueByUrl.keys()]
+  const existingUrls = new Set<string>()
+  for (let index = 0; index < allUrls.length; index += 100) {
+    const chunk = allUrls.slice(index, index + 100)
+    const placeholders = chunk.map(() => '?').join(',')
+    const found = await sql.unsafe<{ url: string }[]>(
+      `SELECT url FROM sources WHERE url IN (${placeholders})`,
+      chunk
+    )
+    for (const row of found) existingUrls.add(row.url)
+  }
+
+  const candidates = [...uniqueByUrl.values()].filter((row) => !existingUrls.has(row.url))
   const classifications = await classifyRows(candidates, options, errors)
 
   let inserted = 0
-  let skipped = 0
+  let skipped = existingUrls.size
   let filtered = 0
   let youtube = 0
   let gdelt = 0
@@ -659,7 +677,7 @@ export async function manualIngest(sql: SqlClient, options: IngestOptions = {}):
     inserted,
     skipped,
     filtered,
-    fetched: candidates.length,
+    fetched: uniqueByUrl.size,
     youtube,
     gdelt,
     web,
