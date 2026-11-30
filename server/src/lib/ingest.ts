@@ -60,6 +60,40 @@ interface Classification {
   confidence: number | null
 }
 
+const DOMAIN_IDS = [
+  'quantum_computing',
+  'quantum_sensing',
+  'quantum_communication',
+  'quantum_materials',
+  'quantum_education',
+  'quantum_policy_industry',
+  'quantum_fundamentals',
+  'quantum_information',
+  'not_applicable',
+]
+
+const DOMAIN_PATTERNS: Array<[string, RegExp]> = [
+  ['quantum_communication', /(quantum communicat|qkd|cryptograph|encrypt|post-quantum|เข้ารหัส|สื่อสารควอนตัม)/i],
+  ['quantum_sensing', /(quantum sens|sensor|radar|magnetomet|atomic clock|ตรวจจับ|เซนเซอร์)/i],
+  ['quantum_materials', /(material|hardware|chip|semiconductor|superconduct|วัสดุ|ชิป|ฮาร์ดแวร์)/i],
+  ['quantum_education', /(education|course|tutorial|class|เรียน|การศึกษา|สอน|บรรยาย)/i],
+  ['quantum_policy_industry', /(policy|government|industry|investment|startup|นโยบาย|ลงทุน|อุตสาหกรรม|รัฐบาล|บริษัท)/i],
+  ['quantum_computing', /(quantum comput|qubit|quantum algorithm|คอมพิวเตอร์ควอนตัม|คิวบิต|ซูเปอร์คอมพิวเตอร|jiuzhang|sycamore)/i],
+  ['quantum_fundamentals', /(physics|mechanics|entangle|theory|ฟิสิกส์|กลศาสตร์|ทฤษฎี|อนุภาค)/i],
+]
+
+function heuristicClassification(row: SourceRow): Classification {
+  const text = `${row.title ?? ''} ${row.raw_text ?? ''}`
+  let domain = 'quantum_information'
+  for (const [id, pattern] of DOMAIN_PATTERNS) {
+    if (pattern.test(text)) {
+      domain = id
+      break
+    }
+  }
+  return { quantum: 1, thai: 1, domain, confidence: 0.35 }
+}
+
 async function fetchJson(url: string): Promise<any> {
   const res = await fetch(url, {
     headers: { accept: 'application/json' },
@@ -144,7 +178,7 @@ async function classifyBatch(
             'You classify items for a Thai quantum-technology research corpus. For each item decide: ' +
             'quantum = 1 if the content is about quantum technology, quantum science, quantum computing, quantum sensing, quantum communications, quantum materials or quantum policy/education, else 0. ' +
             'thai = 1 if the content relates to Thailand, Thai organizations/institutions, Thai language, or the Thai quantum ecosystem, else 0. ' +
-            'domain = one of "Quantum Computing", "Quantum Sensing", "Quantum Communications", "Quantum Information", "Quantum Hardware & Materials", "Quantum Education & Policy", "Other". ' +
+            'domain = one of "quantum_computing", "quantum_sensing", "quantum_communication", "quantum_materials", "quantum_education", "quantum_policy_industry", "quantum_fundamentals", "quantum_information", "not_applicable". ' +
             'confidence = 0 to 1. Respond ONLY with a JSON array like [{"i":0,"quantum":1,"thai":1,"domain":"Quantum Computing","confidence":0.9}]. No markdown, no explanation.',
         },
         { role: 'user', content: JSON.stringify(items) },
@@ -189,8 +223,10 @@ async function classifyRows(
   errors: string[]
 ): Promise<Map<number, Classification>> {
   const map = new Map<number, Classification>()
+  if (!rows.length) return map
   if (!options.opencodeApiKey) {
-    errors.push('ai: OPENCODE_API_KEY is not configured, relevance filter skipped')
+    errors.push('ai: OPENCODE_API_KEY is not configured, using heuristic categorization')
+    rows.forEach((row, index) => map.set(index, heuristicClassification(row)))
     return map
   }
   for (let offset = 0; offset < rows.length; offset += AI_BATCH_SIZE) {
@@ -201,6 +237,16 @@ async function classifyRows(
     } catch (error) {
       const message = error instanceof Error ? error.message : 'unknown error'
       errors.push(`ai: batch ${offset / AI_BATCH_SIZE + 1} failed (${message})`)
+    }
+  }
+  for (let index = 0; index < rows.length; index += 1) {
+    const classification = map.get(index)
+    if (!classification) {
+      map.set(index, heuristicClassification(rows[index]!))
+      continue
+    }
+    if (!classification.domain || !DOMAIN_IDS.includes(classification.domain)) {
+      map.set(index, { ...classification, domain: heuristicClassification(rows[index]!).domain })
     }
   }
   return map

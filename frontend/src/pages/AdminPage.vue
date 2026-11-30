@@ -104,7 +104,8 @@ async function triggerFetch() {
     if (!inserted && errors.length) {
       fetchError.value = `${summary} · ${errors.join(' · ')}`
     } else {
-      fetchMessage.value = errors.length ? `${summary} · ${errors[0]}` : summary
+      const errorHint = errors.slice(0, 3).join(' · ')
+      fetchMessage.value = errorHint ? `${summary} · ${errorHint}` : summary
     }
   } catch (err: any) {
     fetchError.value = err?.message || t('Failed to fetch new data')
