@@ -435,6 +435,40 @@ async function ingestGoogleNews(errors: string[]): Promise<SourceRow[]> {
   return rows
 }
 
+async function backfillDomains(sql: SqlClient): Promise<number> {
+  const rows = await sql<{ id: number; title: string | null; raw_text: string | null }[]>`
+    SELECT id, title, raw_text FROM sources
+    WHERE quantum_domain IS NULL AND is_quantum_tech = 1 AND is_thailand_related = 1
+    LIMIT 500
+  `
+  const checkedAt = nowIso()
+  let updated = 0
+  for (const row of rows) {
+    const domain = heuristicClassification({
+      platform: '',
+      url: '',
+      title: row.title,
+      raw_text: row.raw_text,
+      published_year: 0,
+      view_count: null,
+      like_count: null,
+      comment_count: null,
+      channel_id: null,
+      channel_title: null,
+      source_meta: null,
+    }).domain
+    await sql`
+      UPDATE sources
+      SET quantum_domain = ${domain},
+          relevance_confidence = COALESCE(relevance_confidence, 0.35),
+          relevance_checked_at = COALESCE(relevance_checked_at, ${checkedAt})
+      WHERE id = ${row.id}
+    `
+    updated += 1
+  }
+  return updated
+}
+
 export async function manualIngest(sql: SqlClient, options: IngestOptions = {}): Promise<IngestResult> {
   const startedAt = Date.now()
   const started = nowIso()
@@ -492,6 +526,7 @@ export async function manualIngest(sql: SqlClient, options: IngestOptions = {}):
   }
 
   const finished = nowIso()
+  await backfillDomains(sql)
   const duration = (Date.now() - startedAt) / 1000
   const status = errors.length && !inserted ? 'failed' : 'success'
   await sql`
