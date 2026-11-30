@@ -31,13 +31,10 @@ const YOUTUBE_QUERIES = [
   'quantum computer',
   'เทคโนโลยีควอนตัม',
 ]
-const NEWS_QUERIES = ['ควอนตัม']
-const NEWS_BASE = 'https://news.google.com/rss/search'
 const RSS_FEEDS: Array<[string, string]> = [
   ['Techsauce', 'https://techsauce.co/feed'],
   ['Blognone', 'https://www.blognone.com/atom.xml'],
   ['Matichon', 'https://www.matichon.co.th/feed'],
-  ['Thairath', 'https://www.thairath.co.th/rss/news'],
   ['Prachachat', 'https://www.prachachat.net/feed'],
   ['BrandInside', 'https://brandinside.asia/feed/'],
 ]
@@ -157,6 +154,19 @@ function stripHtml(value: string): string {
     .replace(/<[^>]+>/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
+}
+
+function normalizeBingLink(link: string): string {
+  try {
+    const url = new URL(link)
+    if (url.hostname.endsWith('bing.com')) {
+      const target = url.searchParams.get('url')
+      if (target) return decodeURIComponent(target)
+    }
+  } catch {
+    return link
+  }
+  return link
 }
 
 function extractJsonArray(content: string): unknown[] | null {
@@ -464,7 +474,8 @@ async function ingestBingNews(errors: string[]): Promise<SourceRow[]> {
       const blocks = xml.match(/<item>[\s\S]*?<\/item>/g) ?? []
       for (const block of blocks.slice(0, 30)) {
         const title = extractTag(block, 'title')
-        const link = extractTag(block, 'link')
+        const rawLink = extractTag(block, 'link')
+        const link = rawLink ? normalizeBingLink(rawLink) : null
         if (!title || !link || seen.has(link)) continue
         const description = stripHtml(extractTag(block, 'description') ?? '')
         if (!QUANTUM_KEYWORDS.test(`${title} ${description}`)) continue
@@ -489,57 +500,6 @@ async function ingestBingNews(errors: string[]): Promise<SourceRow[]> {
       await new Promise((resolve) => setTimeout(resolve, 1000))
     } catch (error) {
       errors.push(`bing: ${error instanceof Error ? error.message : 'unknown error'}`)
-    }
-  }
-  return rows
-}
-
-async function ingestGoogleNews(errors: string[]): Promise<SourceRow[]> {
-  const rows: SourceRow[] = []
-  const seen = new Set<string>()
-  for (const query of NEWS_QUERIES) {
-    try {
-      const url = `${NEWS_BASE}?q=${encodeURIComponent(query)}&hl=th&gl=TH&ceid=TH:th`
-      let xml = ''
-      let newsError: unknown
-      for (let attempt = 0; attempt < 2; attempt += 1) {
-        try {
-          xml = await fetchText(url)
-          newsError = undefined
-          break
-        } catch (error) {
-          newsError = error
-          if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 3000))
-        }
-      }
-      if (newsError) throw newsError
-      const items = (xml.match(/<item>[\s\S]*?<\/item>/g) ?? []).slice(0, 30)
-      for (const item of items) {
-        const link = extractTag(item, 'link')
-        if (!link || seen.has(link)) continue
-        seen.add(link)
-        const title = extractTag(item, 'title')
-        const source = extractTag(item, 'source')
-        const published = new Date(extractTag(item, 'pubDate') ?? '')
-        rows.push({
-          platform: 'web',
-          url: link,
-          title: title ?? null,
-          raw_text: source ?? null,
-          published_year: Number.isNaN(published.getTime())
-            ? new Date().getFullYear()
-            : published.getFullYear(),
-          view_count: null,
-          like_count: null,
-          comment_count: null,
-          channel_id: null,
-          channel_title: source ?? 'Google News',
-          source_meta: JSON.stringify({ query, ingest: 'manual', via: 'google-news' }),
-        })
-      }
-      await new Promise((resolve) => setTimeout(resolve, 1000))
-    } catch (error) {
-      errors.push(`news: ${error instanceof Error ? error.message : 'unknown error'}`)
     }
   }
   return rows
@@ -608,12 +568,11 @@ export async function manualIngest(sql: SqlClient, options: IngestOptions = {}):
     options.gdeltBaseUrl ?? GDELT_DEFAULT,
     errors
   )
-  const newsRows = await ingestGoogleNews(errors)
   const bingRows = await ingestBingNews(errors)
   const feedRows = await ingestRssFeeds(errors)
 
   const uniqueByUrl = new Map<string, SourceRow>()
-  for (const row of [...youtubeRows, ...gdeltRows, ...newsRows, ...bingRows, ...feedRows]) {
+  for (const row of [...youtubeRows, ...gdeltRows, ...bingRows, ...feedRows]) {
     if (!uniqueByUrl.has(row.url)) uniqueByUrl.set(row.url, row)
   }
 
