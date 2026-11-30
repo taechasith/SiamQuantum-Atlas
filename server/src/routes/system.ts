@@ -57,3 +57,51 @@ systemRoutes.post('/pipeline/ingest', async (c) => {
     return fail(c, 500, 'ingest_failed', message)
   }
 })
+
+systemRoutes.post('/admin/seed-corpus', async (c) => {
+  const admin = await requireAdmin(c)
+  if (admin instanceof Response) return admin
+  const db = (c.env as { DB?: { prepare: (q: string) => { bind: (...v: unknown[]) => unknown }; batch?: (s: unknown[]) => Promise<unknown> } })?.DB
+  const assets = (c.env as { ASSETS?: { fetch: (r: Request) => Promise<Response> } })?.ASSETS
+  if (!db || typeof db.batch !== 'function' || !assets) {
+    return fail(c, 503, 'seed_unavailable', 'Corpus seeding requires the Cloudflare runtime with D1 and assets.')
+  }
+  const assetUrl = new URL('/seed/corpus.ndjson', c.req.url)
+  const res = await assets.fetch(new Request(String(assetUrl)))
+  if (!res.ok) return fail(c, 404, 'seed_missing', 'Seed file not found.')
+  const text = await res.text()
+
+  const allowed = new Set(['sources', 'geo', 'entities', 'triplets', 'nlp_abstentions'])
+  const columnsByTable = new Map<string, string[]>()
+  const counts: Record<string, number> = {}
+  const statements: unknown[] = []
+
+  for (const line of text.split('\n')) {
+    if (!line.trim()) continue
+    let parsed: { table?: string; columns?: unknown; values?: unknown }
+    try {
+      parsed = JSON.parse(line)
+    } catch {
+      continue
+    }
+    const table = parsed.table
+    if (!table || !allowed.has(table)) continue
+    if (Array.isArray(parsed.columns)) {
+      const columns = parsed.columns.filter((col): col is string => typeof col === 'string' && /^[a-z_]+$/i.test(col))
+      columnsByTable.set(table, columns)
+      continue
+    }
+    if (!Array.isArray(parsed.values)) continue
+    const columns = columnsByTable.get(table)
+    if (!columns?.length) continue
+    const placeholders = columns.map(() => '?').join(',')
+    statements.push(db.prepare(`INSERT OR REPLACE INTO ${table} (${columns.join(',')}) VALUES (${placeholders})`).bind(...parsed.values))
+    counts[table] = (counts[table] ?? 0) + 1
+  }
+
+  for (let index = 0; index < statements.length; index += 100) {
+    await db.batch(statements.slice(index, index + 100))
+  }
+
+  return ok(c, { imported: statements.length, tables: counts })
+})

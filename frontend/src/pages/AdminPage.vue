@@ -113,6 +113,30 @@ async function triggerFetch() {
     isFetchingData.value = false
   }
 }
+
+const isImporting = ref(false)
+const importMessage = ref('')
+const importError = ref('')
+
+async function importCorpus() {
+  if (isImporting.value) return
+  isImporting.value = true
+  importMessage.value = ''
+  importError.value = ''
+  try {
+    const res = await fetch('/api/admin/seed-corpus', { method: 'POST' })
+    const json = await res.json().catch(() => null)
+    if (!res.ok || !json?.ok) {
+      throw new Error(json?.error?.message || t('Import failed'))
+    }
+    const counts = json.data?.tables ?? {}
+    importMessage.value = `${t('Imported')} ${json.data?.imported ?? 0} ${t('records')} · sources ${counts.sources ?? 0} · triplets ${counts.triplets ?? 0}`
+  } catch (err: any) {
+    importError.value = err?.message || t('Import failed')
+  } finally {
+    isImporting.value = false
+  }
+}
 </script>
 
 <template>
@@ -137,7 +161,21 @@ async function triggerFetch() {
           </button>
         </AppTooltip>
       </div>
-      <div class="flex items-center gap-2 self-start sm:self-auto">
+      <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+        <button
+          v-if="isAdmin"
+          type="button"
+          :disabled="isImporting"
+          class="inline-flex min-h-[32px] items-center gap-2 rounded-full border border-white/20 bg-white/[0.06] px-3.5 text-[10px] font-mono font-bold uppercase tracking-[0.12em] text-white transition hover:bg-white/[0.12] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+          @click="importCorpus"
+        >
+          <svg class="h-3.5 w-3.5" :class="isImporting ? 'animate-spin' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v12" />
+            <path d="m7 10 5 5 5-5" />
+            <path d="M5 21h14" />
+          </svg>
+          {{ isImporting ? t('Importing...') : t('Import old corpus') }}
+        </button>
         <button
           v-if="isAdmin"
           type="button"
@@ -163,6 +201,14 @@ async function triggerFetch() {
       :class="fetchError ? 'border-rose-300/20 bg-rose-500/10 text-rose-200' : 'border-emerald-400/20 bg-emerald-500/10 text-emerald-300'"
     >
       {{ fetchError || fetchMessage }}
+    </div>
+
+    <div
+      v-if="importMessage || importError"
+      class="rounded-2xl border px-4 py-2.5 font-mono text-[11px]"
+      :class="importError ? 'border-rose-300/20 bg-rose-500/10 text-rose-200' : 'border-emerald-400/20 bg-emerald-500/10 text-emerald-300'"
+    >
+      {{ importError || importMessage }}
     </div>
 
     <!-- Access denied -->
