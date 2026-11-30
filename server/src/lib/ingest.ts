@@ -36,7 +36,6 @@ const RSS_FEEDS: Array<[string, string]> = [
   ['Blognone', 'https://www.blognone.com/atom.xml'],
   ['Matichon', 'https://www.matichon.co.th/feed'],
   ['Prachachat', 'https://www.prachachat.net/feed'],
-  ['BrandInside', 'https://brandinside.asia/feed/'],
 ]
 const BING_BASE = 'https://www.bing.com/news/search'
 const BING_QUERIES = ['ควอนตัม', 'quantum Thailand']
