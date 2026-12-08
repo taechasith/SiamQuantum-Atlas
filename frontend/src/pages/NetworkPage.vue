@@ -154,7 +154,7 @@ function onNodeClick(node: any) {
       >
         <div
           v-if="selectedNode"
-          class="absolute bottom-4 left-4 right-4 z-20 flex max-h-[60%] flex-col justify-between rounded-[26px] p-5 text-white md:bottom-5 md:left-auto md:right-5 md:max-h-[calc(100%-6rem)] md:w-96"
+          class="absolute bottom-[calc(env(safe-area-inset-bottom)+92px)] left-4 right-4 z-20 flex max-h-[60%] flex-col justify-between rounded-[26px] p-5 text-white md:bottom-5 md:left-auto md:right-5 md:max-h-[calc(100%-6rem)] md:w-96"
           style="background: #0a3a4f; backdrop-filter: blur(14px);"
         >
           <button
@@ -204,7 +204,7 @@ function onNodeClick(node: any) {
 
       <div
         v-if="!selectedNode"
-        class="absolute bottom-3 left-4 right-4 z-20 rounded-full bg-[#0a3a4f] p-1.5 md:bottom-5 md:left-5 md:right-auto"
+        class="absolute bottom-[calc(env(safe-area-inset-bottom)+92px)] left-4 right-4 z-20 rounded-full bg-[#0a3a4f] p-1.5 md:bottom-5 md:left-5 md:right-auto"
       >
         <button
           type="button"
