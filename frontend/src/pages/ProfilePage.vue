@@ -372,47 +372,8 @@ function timeAgo(value?: string): string {
         style="background: #0a3a4f;"
       >
         <!-- Identity header -->
-        <header class="flex items-center gap-4 sm:gap-5">
-          <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-black/40 flex items-center justify-center text-xl sm:text-2xl font-black font-mono text-cyan-300 flex-shrink-0 overflow-hidden">
-            <img v-if="profile.avatarUrl" :src="profile.avatarUrl" alt="" class="h-full w-full object-cover">
-            <img v-else src="/default-avatar.svg" alt="" class="h-full w-full object-cover">
-          </div>
-
-          <div class="min-w-0 flex-1">
-            <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-              <h2 class="min-w-0 text-lg sm:text-2xl xl:text-3xl font-black tracking-tight uppercase m-0 break-words">
-                {{ profile.displayName }}
-              </h2>
-              <AppTooltip v-if="authUser" :content="t('Edit profile')" side="top">
-                <button
-                  type="button"
-                  @click="openEditModal"
-                  class="w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-white/[0.14] bg-white/[0.05] text-zinc-300 hover:text-white hover:bg-white/10 flex items-center justify-center transition cursor-pointer flex-shrink-0"
-                  :aria-label="t('Edit profile')"
-                >
-                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M12 20h9" />
-                    <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
-                  </svg>
-                </button>
-              </AppTooltip>
-              <router-link
-                v-if="authUser?.role === 'admin'"
-                to="/admin"
-                class="whitespace-nowrap px-2.5 py-1 rounded-full bg-black/55 border border-white/10 text-[9px] font-mono font-bold uppercase tracking-[0.08em] text-white no-underline hover:bg-black/70 transition flex-shrink-0"
-              >
-                {{ t('Admin Panel') }}
-              </router-link>
-            </div>
-            <p class="text-xs sm:text-sm font-mono text-cyan-300/90 m-0 mt-1 truncate">
-              {{ profile.role }}
-            </p>
-            <p class="text-xs sm:text-sm text-white/60 m-0 mt-0.5 truncate">
-              {{ profile.email || '—' }}
-            </p>
-          </div>
-
-          <div class="flex items-center gap-2 self-start">
+        <header class="relative flex flex-col items-center gap-3 text-center">
+          <div class="flex w-full items-center justify-end gap-2">
             <AppTooltip :content="t('Switch language')" side="top">
               <button
                 type="button"
@@ -444,6 +405,45 @@ function timeAgo(value?: string): string {
                 <span class="hidden sm:inline">{{ isLoggingOut ? t('Signing out...') : t('Sign Out') }}</span>
               </button>
             </AppTooltip>
+          </div>
+
+          <div class="h-24 w-24 sm:h-28 sm:w-28 rounded-full bg-black/40 flex items-center justify-center text-3xl font-black font-mono text-cyan-300 flex-shrink-0 overflow-hidden ring-2 ring-white/10">
+            <img v-if="profile.avatarUrl" :src="profile.avatarUrl" alt="" class="h-full w-full object-cover">
+            <img v-else src="/default-avatar.svg" alt="" class="h-full w-full object-cover">
+          </div>
+
+          <div class="min-w-0 w-full">
+            <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+              <h2 class="min-w-0 text-lg sm:text-2xl xl:text-3xl font-black tracking-tight uppercase m-0 break-words">
+                {{ profile.displayName }}
+              </h2>
+              <AppTooltip v-if="authUser" :content="t('Edit profile')" side="top">
+                <button
+                  type="button"
+                  @click="openEditModal"
+                  class="w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-white/[0.14] bg-white/[0.05] text-zinc-300 hover:text-white hover:bg-white/10 flex items-center justify-center transition cursor-pointer flex-shrink-0"
+                  :aria-label="t('Edit profile')"
+                >
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 20h9" />
+                    <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                  </svg>
+                </button>
+              </AppTooltip>
+              <router-link
+                v-if="authUser?.role === 'admin'"
+                to="/admin"
+                class="whitespace-nowrap px-2.5 py-1 rounded-full bg-black/55 border border-white/10 text-[9px] font-mono font-bold uppercase tracking-[0.08em] text-white no-underline hover:bg-black/70 transition flex-shrink-0"
+              >
+                {{ t('Admin Panel') }}
+              </router-link>
+            </div>
+            <p class="text-xs sm:text-sm font-mono text-cyan-300/90 m-0 mt-1 truncate">
+              {{ profile.role }}
+            </p>
+            <p class="text-xs sm:text-sm text-white/60 m-0 mt-0.5 truncate">
+              {{ profile.email || '—' }}
+            </p>
           </div>
         </header>
 
