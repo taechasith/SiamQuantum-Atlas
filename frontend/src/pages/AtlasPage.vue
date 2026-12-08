@@ -298,7 +298,9 @@ watch(mode, () => {
           </div>
         </header>
 
-        <FilterFab :count="activeFilterCount" @toggle="filtersOpen = !filtersOpen" />
+        <div class="pointer-events-auto absolute bottom-24 right-5 z-40 hidden md:block lg:hidden">
+          <FilterFab :count="activeFilterCount" @toggle="filtersOpen = !filtersOpen" />
+        </div>
 
         <aside
           class="pointer-events-auto absolute left-5 right-5 top-32 w-auto max-w-none atlas-ci-panel rounded-[26px] p-4 text-white md:left-7 md:right-auto md:top-24 md:max-w-[19rem] lg:ml-6"
@@ -374,7 +376,7 @@ watch(mode, () => {
 
         <section
           ref="panelRef"
-          class="pointer-events-auto absolute bottom-5 left-5 right-5 z-30 max-h-[42%] flex-col overflow-hidden atlas-ci-panel rounded-[26px] text-white md:bottom-auto md:right-7 md:left-auto md:top-24 md:max-h-[calc(100%-9rem)] md:w-[22rem]"
+          class="pointer-events-auto absolute bottom-[calc(env(safe-area-inset-bottom)+92px)] left-4 right-4 z-30 max-h-[42%] flex-col overflow-hidden atlas-ci-panel rounded-[26px] text-white md:bottom-auto md:right-7 md:left-auto md:top-24 md:max-h-[calc(100%-9rem)] md:w-[22rem]"
           :class="selectedCluster ? 'flex' : 'hidden md:flex'"
         >
           <template v-if="selectedCluster && selectedSource">
@@ -587,8 +589,8 @@ watch(mode, () => {
         </div>
 
         <div
-          class="pointer-events-auto absolute right-5 z-40 flex flex-col items-end gap-2 md:hidden"
-          :class="selectedCluster ? 'bottom-[calc(42%+1.25rem)]' : 'bottom-5'"
+          class="pointer-events-auto absolute right-4 z-40 flex flex-col items-end gap-2 md:hidden"
+          :class="selectedCluster ? 'bottom-[calc(42%+calc(env(safe-area-inset-bottom)+92px)+0.75rem)]' : 'bottom-[calc(env(safe-area-inset-bottom)+92px)]'"
         >
           <div class="flex items-center gap-1 atlas-ci-panel rounded-2xl p-1.5">
             <button
@@ -599,6 +601,7 @@ watch(mode, () => {
               {{ t('Reset view') }}
             </button>
           </div>
+          <FilterFab :count="activeFilterCount" @toggle="filtersOpen = !filtersOpen" />
         </div>
 
         <div

@@ -389,7 +389,7 @@ function formatCount(value?: number): string {
             <div
               v-for="i in 8"
               :key="i"
-              class="rounded-[20px] border border-white/[0.04] bg-black/30 overflow-hidden"
+              class="rounded-none border border-white/[0.04] bg-black/30 overflow-hidden lg:rounded-[20px]"
             >
               <div class="aspect-video animate-pulse bg-white/[0.04]" />
               <div class="p-4 space-y-2">
@@ -416,7 +416,7 @@ function formatCount(value?: number): string {
               :href="item.url"
               target="_blank"
               rel="noopener noreferrer"
-              class="group flex flex-col overflow-hidden bg-[#0a3a4f] no-underline transition duration-300 hover:-translate-y-0.5 hover:bg-[#0e4a63]"
+              class="group flex flex-col overflow-hidden rounded-none bg-[#0a3a4f] no-underline transition duration-300 hover:-translate-y-0.5 hover:bg-[#0e4a63] lg:rounded-[20px]"
             >
               <div class="relative aspect-video overflow-hidden">
                 <img

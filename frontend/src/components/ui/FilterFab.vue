@@ -8,7 +8,7 @@ const emit = defineEmits<{ (e: 'toggle'): void }>()
 <template>
   <button
     type="button"
-    class="pointer-events-auto fixed bottom-24 right-5 z-40 inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.07] text-white/80 shadow-[0_12px_40px_-12px_rgba(0,0,0,0.55)] backdrop-blur-2xl transition hover:bg-white/15 hover:text-white lg:hidden"
+    class="pointer-events-auto relative inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.07] text-white/80 shadow-[0_12px_40px_-12px_rgba(0,0,0,0.55)] backdrop-blur-2xl transition hover:bg-white/15 hover:text-white lg:hidden"
     :aria-label="t('Filters')"
     @click="emit('toggle')"
   >
